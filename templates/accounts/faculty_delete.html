@@ -1,0 +1,93 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}Fakultetni o'chirish - Admin Panel{% endblock %}
+
+{% block page_title %}Fakultetni o'chirish{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto">
+    <!-- Back Button -->
+    <div class="mb-6">
+        <a href="{% url 'faculty_list' %}" class="inline-flex items-center text-blue-600 hover:text-blue-700 font-medium">
+            <i class="bi bi-arrow-left mr-2"></i>
+            Orqaga qaytish
+        </a>
+    </div>
+
+    <!-- Warning Card -->
+    <div class="bg-white rounded-xl shadow-md p-8">
+        <!-- Icon -->
+        <div class="flex justify-center mb-6">
+            <div class="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center">
+                <i class="bi bi-exclamation-triangle-fill text-4xl text-red-600"></i>
+            </div>
+        </div>
+
+        <!-- Title -->
+        <h2 class="text-2xl font-bold text-gray-900 text-center mb-2">
+            Fakultetni o'chirish
+        </h2>
+        <p class="text-center text-gray-600 mb-6">
+            Bu amalni ortga qaytarib bo'lmaydi!
+        </p>
+
+        <!-- Faculty Info -->
+        <div class="bg-gray-50 rounded-lg p-6 mb-6">
+            <div class="flex items-center justify-center mb-4">
+                <div class="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
+                    <i class="bi bi-building text-3xl text-white"></i>
+                </div>
+            </div>
+            
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-medium text-gray-600">
+                        <i class="bi bi-building mr-2"></i>
+                        Nomi:
+                    </span>
+                    <span class="text-sm font-semibold text-gray-900">{{ faculty.name }}</span>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-medium text-gray-600">
+                        <i class="bi bi-hash mr-2"></i>
+                        Kodi:
+                    </span>
+                    <span class="text-sm font-semibold text-gray-900">{{ faculty.code }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Warning Message -->
+        <div class="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <i class="bi bi-exclamation-circle-fill text-red-600 text-xl"></i>
+                </div>
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium text-red-900">Ogohlantirish!</h3>
+                    <div class="mt-2 text-sm text-red-700">
+                        <p>
+                            Siz <strong>{{ faculty.name }}</strong> fakultetini o'chirmoqchisiz. 
+                            Bu fakultetga bog'langan barcha guruhlar va foydalanuvchilar ham ta'sirlanadi.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <form method="POST" class="flex justify-end space-x-4">
+            {% csrf_token %}
+            <a href="{% url 'faculty_list' %}" class="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium">
+                <i class="bi bi-x-lg mr-2"></i>
+                Yo'q, bekor qilish
+            </a>
+            <button type="submit" class="px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-semibold shadow-md hover:shadow-lg">
+                <i class="bi bi-trash-fill mr-2"></i>
+                Ha, o'chirish
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

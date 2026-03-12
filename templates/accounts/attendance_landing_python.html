@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UniverFace - Python AI Davomat Tizimi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .video-container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+        }
+        
+        #videoElement {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            min-width: 100%;
+            min-height: 100%;
+            width: auto;
+            height: auto;
+            z-index: 1;
+        }
+        
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 3;
+            pointer-events: none;
+        }
+        
+        .detection-box {
+            position: absolute;
+            border: 4px solid #10b981;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(5, 150, 105, 0.15) 100%);
+            box-shadow: 0 0 30px rgba(16, 185, 129, 0.6), 0 0 60px rgba(16, 185, 129, 0.3);
+            transition: all 0.3s ease;
+            border-radius: 8px;
+            animation: glow 2s ease-in-out infinite;
+        }
+        
+        .detection-box.unknown {
+            border-color: #ef4444;
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(220, 38, 38, 0.15) 100%);
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.6);
+        }
+        
+        .detection-label {
+            position: absolute;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 4px 10px rgba(16, 185, 129, 0.5);
+            white-space: nowrap;
+        }
+        
+        .detection-label.unknown {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+        
+        .stats-card {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+        
+        .pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        @keyframes glow {
+            0%, 100% {
+                box-shadow: 0 0 30px rgba(16, 185, 129, 0.6), 0 0 60px rgba(16, 185, 129, 0.3);
+            }
+            50% {
+                box-shadow: 0 0 40px rgba(16, 185, 129, 0.8), 0 0 80px rgba(16, 185, 129, 0.5);
+            }
+        }
+        
+        /* Toast Notification Container */
+        #toastContainer {
+            position: fixed;
+            bottom: 100px;
+            left: 24px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-width: 380px;
+        }
+        
+        .notification {
+            padding: 14px 18px;
+            border-radius: 10px;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+            animation: slideInLeft 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 300px;
+            backdrop-filter: blur(12px);
+        }
+        
+        @keyframes slideInLeft {
+            from {
+                transform: translateX(-120%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .notification.removing {
+            animation: slideOutLeft 0.3s ease-in forwards;
+        }
+        
+        @keyframes slideOutLeft {
+            to {
+                transform: translateX(-100%);
+                opacity: 0;
+            }
+        }
+        
+        .success-notification {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.97) 0%, rgba(5, 150, 105, 0.97) 100%);
+            color: white;
+            border-left: 5px solid #059669;
+        }
+        
+        .error-notification {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.97) 0%, rgba(220, 38, 38, 0.97) 100%);
+            color: white;
+            border-left: 5px solid #dc2626;
+        }
+        
+        .notification-icon {
+            font-size: 28px;
+            flex-shrink: 0;
+        }
+        
+        .notification-content {
+            flex: 1;
+            line-height: 1.4;
+        }
+        
+        .notification-title {
+            font-weight: 700;
+            font-size: 16px;
+            margin-bottom: 3px;
+        }
+        
+        .notification-text {
+            font-size: 13px;
+            opacity: 0.95;
+            font-weight: 500;
+        }
+        
+        .slide-in {
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateY(-100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Toast Notifications Container -->
+    <div id="toastContainer"></div>
+    
+    <!-- Video Container -->
+    <div class="video-container">
+        <video id="videoElement" autoplay muted playsinline></video>
+        <div class="overlay" id="overlay"></div>
+        
+        <!-- Loading Overlay -->
+        <div id="loadingOverlay" class="absolute inset-0 bg-gradient-to-br from-blue-900 to-blue-600 flex items-center justify-center z-50">
+            <div class="text-center">
+                <div class="inline-block animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-white mb-6"></div>
+                <h2 class="text-3xl font-bold text-white mb-2">Python AI tizimi ishga tushirilmoqda...</h2>
+                <p class="text-blue-200" id="loadingStatus">Kamera sozlanmoqda</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Header Stats -->
+    <div class="fixed top-0 left-0 right-0 z-40 p-6">
+        <div class="max-w-7xl mx-auto">
+            <div class="stats-card p-6">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-12 h-12 bg-gradient-to-br from-green-500 to-green-600 rounded-full flex items-center justify-center">
+                            <i class="bi bi-cpu-fill text-2xl text-white"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-bold text-gray-900">UniverFace - ArcFace AI</h1>
+                            <p class="text-sm text-green-600 font-semibold">OpenCV + ArcFace (yuqori aniqlik)</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex space-x-6">
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-blue-600" id="statTotal">{{ total_today }}</div>
+                            <div class="text-sm text-gray-600">Jami</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-green-600" id="statPresent">{{ present_count }}</div>
+                            <div class="text-sm text-gray-600">Keldi</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-yellow-600" id="statLate">{{ late_count }}</div>
+                            <div class="text-sm text-gray-600">Kech qoldi</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-red-600" id="statLeft">{{ left_count }}</div>
+                            <div class="text-sm text-gray-600">Ketdi</div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4">
+                        <button onclick="refreshCache()" class="bg-blue-600 text-white px-3 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm" title="Yuz keshni yangilash">
+                            <i class="bi bi-arrow-clockwise mr-1"></i>
+                            Kesh
+                        </button>
+                       <a href="{% url 'admin_dashboard' %}" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors font-medium">
+                            <i class="bi bi-grid-fill mr-2"></i>
+                            Admin Panel
+                        </a>
+                        <div class="text-right">
+                            <div class="text-lg font-semibold text-gray-900" id="currentTime">--:--</div>
+                            <div class="text-sm text-gray-600" id="currentDate">--</div>
+                        </div>
+                        <div class="w-10 h-10 rounded-full bg-green-500 pulse flex items-center justify-center">
+                            <i class="bi bi-circle-fill text-white text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Detections Sidebar -->
+    <div class="fixed right-6 top-32 bottom-6 w-96 z-40">
+        <div class="stats-card h-full flex flex-col">
+            <div class="p-6 border-b border-gray-200">
+                <h3 class="text-xl font-bold text-gray-900 flex items-center">
+                    <i class="bi bi-clock-history text-green-600 mr-2"></i>
+                    So'nggi aniqlashlar
+                </h3>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4 space-y-3" id="recentDetections">
+                {% for attendance in recent_attendances %}
+                <div class="bg-gray-50 rounded-lg p-4 slide-in">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center space-x-3">
+                            {% if attendance.user.img %}
+                            <img src="{{ attendance.user.img.url }}" alt="{{ attendance.user.username }}" class="w-10 h-10 rounded-full object-cover border-2 border-green-400">
+                            {% else %}
+                            <div class="w-10 h-10 rounded-full bg-green-600 flex items-center justify-center text-white font-bold">
+                                {{ attendance.user.username|slice:":1"|upper }}
+                            </div>
+                            {% endif %}
+                            <div>
+                                <div class="font-semibold text-gray-900 text-sm">{{ attendance.user.get_full_name|default:attendance.user.username }}</div>
+                                <div class="text-xs text-gray-500">{{ attendance.user.get_role_display }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between text-xs text-gray-600">
+                        <span><i class="bi bi-clock mr-1"></i>{{ attendance.check_in_time|date:"H:i" }}</span>
+                        <span class="px-2 py-1 rounded-full {% if attendance.status == 'present' %}bg-green-100 text-green-800{% elif attendance.status == 'late' %}bg-yellow-100 text-yellow-800{% endif %}">
+                            {{ attendance.get_status_display }}
+                        </span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- System Status -->
+    <div class="fixed bottom-6 left-6 z-40">
+        <div class="stats-card p-4">
+            <div class="flex items-center space-x-3">
+                <div class="w-3 h-3 rounded-full bg-green-500 animate-pulse"></div>
+                <div class="text-sm">
+                    <div class="font-semibold text-gray-900">ArcFace AI Recognition</div>
+                    <div class="text-gray-600" id="systemStatus">Yuklanmoqda...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let video;
+        let isDetecting = false;
+        let isRecognizing = false;
+        let detectedUsers = new Set();
+        let frameBuffer = [];  // Buffer for frame quality analysis
+        const DETECT_INTERVAL = 250;  // Yuz bormi tekshirish - har 0.25 soniya (juda tez)
+        const RECOGNIZE_COOLDOWN = 2000; // Tanish orasidagi pauza - 2 soniya (tezkor)
+        const MIN_CONFIDENCE_DISPLAY = 0.65; // Minimal ishonch darajasi
+        const FRAME_BUFFER_SIZE = 3; // Number of frames to analyze for quality
+        let lastRecognizeTime = 0;
+        let consecutiveDetections = 0;
+        const MIN_CONSECUTIVE_DETECTIONS = 2; // Recognize boshlash uchun minimum
+        let currentFaceCount = 0;
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async () => {
+            updateDateTime();
+            setInterval(updateDateTime, 1000);
+            
+            await initializeCamera();
+            
+            document.getElementById('loadingStatus').textContent = 'ArcFace model yuklanmoqda...';
+            document.getElementById('systemStatus').textContent = 'ArcFace kesh yuklanmoqda...';
+            
+            // ArcFace keshni oldindan yuklash
+            const cacheLoaded = await refreshCache(true);
+            
+            if (cacheLoaded) {
+                document.getElementById('loadingStatus').textContent = 'AI tizimi tayyor ✓';
+                document.getElementById('systemStatus').textContent = 'ArcFace AI - Tayyor';
+            } else {
+                document.getElementById('loadingStatus').textContent = 'AI yuklanishda xatolik ⚠️';
+                document.getElementById('systemStatus').textContent = 'Kesh yuklanmadi - tekshiring';
+            }
+            
+            setTimeout(() => {
+                document.getElementById('loadingOverlay').style.display = 'none';
+                startDetection();
+            }, 500);
+        });
+        
+        // Update date and time
+        function updateDateTime() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent = now.toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('uz-UZ', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+        }
+        
+        // Refresh ArcFace cache
+        async function refreshCache(silent = false) {
+            try {
+                if (!silent) {
+                    document.getElementById('systemStatus').textContent = 'Kesh yangilanmoqda...';
+                }
+                const response = await fetch('{% url "refresh_face_cache" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    }
+                });
+                const data = await response.json();
+                console.log('Cache refresh response:', data);
+                if (data.success) {
+                    if (!silent) {
+                        showNotification('Kesh yangilandi', 'success', `${data.count} foydalanuvchi yuklandi`);
+                    }
+                    document.getElementById('systemStatus').textContent = `ArcFace AI - ${data.count} yuz yuklangan`;
+                    return true;
+                } else {
+                    console.error('Cache refresh failed:', data.error || 'Unknown error');
+                    return false;
+                }
+            } catch (error) {
+                console.error('Cache refresh error:', error);
+                if (!silent) {
+                    showNotification('Xatolik', 'error', 'Kesh yangilanmadi');
+                }
+                return false;
+            }
+        }
+        
+        // Initialize camera with high quality settings
+        async function initializeCamera() {
+            try {
+                video = document.getElementById('videoElement');
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: { ideal: 1280, min: 640 },      // Higher resolution
+                        height: { ideal: 720, min: 480 },
+                        facingMode: 'user',
+                        frameRate: { ideal: 30, min: 15 },     // Higher frame rate
+                        aspectRatio: { ideal: 16/9 }
+                    } 
+                });
+                video.srcObject = stream;
+                
+                // Wait for video to be ready
+                await new Promise(resolve => {
+                    video.onloadedmetadata = () => {
+                        console.log(`[Camera] Resolution: ${video.videoWidth}x${video.videoHeight}`);
+                        resolve();
+                    };
+                });
+                
+                document.getElementById('systemStatus').textContent = `Kamera tayyor: ${video.videoWidth}x${video.videoHeight}`;
+            } catch (error) {
+                console.error('Kamera xatosi:', error);
+                showNotification('Kamera xatosi', 'error', 'Kameraga kirishda muammo');
+            }
+        }
+        
+        // Capture high-quality frame with motion stabilization
+        function captureFrame() {
+            const canvas = document.createElement('canvas');
+            // Use full video resolution for better quality
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d', { 
+                alpha: false,
+                desynchronized: true  // Better performance
+            });
+            
+            // Enable image smoothing for better quality
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            // Return high quality JPEG (0.92 = 92% quality)
+            return canvas.toDataURL('image/jpeg', 0.92);
+        }
+        
+        // Calculate frame quality score (sharpness)
+        function calculateFrameQuality(imageData) {
+            const canvas = document.createElement('canvas');
+            const img = new Image();
+            
+            return new Promise((resolve) => {
+                img.onload = () => {
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+                    
+                    // Simple variance-based quality check
+                    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    const data = imageData.data;
+                    let sum = 0;
+                    let sumSq = 0;
+                    const sampleSize = data.length / 4;  // RGBA pixels
+                    
+                    for (let i = 0; i < data.length; i += 16) {  // Sample every 4th pixel
+                        const brightness = (data[i] + data[i+1] + data[i+2]) / 3;
+                        sum += brightness;
+                        sumSq += brightness * brightness;
+                    }
+                    
+                    const mean = sum / (sampleSize / 4);
+                    const variance = (sumSq / (sampleSize / 4)) - (mean * mean);
+                    
+                    resolve(variance);  // Higher variance = sharper image
+                };
+                img.src = imageData;
+            });
+        }
+        
+        // Get best quality frame from buffer
+        async function getBestFrame() {
+            if (frameBuffer.length === 0) {
+                return captureFrame();
+            }
+            
+            // Calculate quality for each frame
+            const qualityScores = await Promise.all(
+                frameBuffer.map(frame => calculateFrameQuality(frame))
+            );
+            
+            // Find frame with highest quality
+            let bestIndex = 0;
+            let bestQuality = qualityScores[0];
+            
+            for (let i = 1; i < qualityScores.length; i++) {
+                if (qualityScores[i] > bestQuality) {
+                    bestQuality = qualityScores[i];
+                    bestIndex = i;
+                }
+            }
+            
+            console.log(`[Quality] Selected frame ${bestIndex + 1} with quality: ${bestQuality.toFixed(2)}`);
+            return frameBuffer[bestIndex];
+        }
+        
+        // Start detection loop
+        function startDetection() {
+            setInterval(detectLoop, DETECT_INTERVAL);
+        }
+        
+        // ============ STEP 1: TEZ YUZ ANIQLASH (OpenCV) ============
+        async function detectLoop() {
+            if (isDetecting || !video || video.videoWidth === 0) return;
+            isDetecting = true;
+            
+            try {
+                const imageData = captureFrame();
+                
+                // Add to frame buffer for quality analysis
+                frameBuffer.push(imageData);
+                if (frameBuffer.length > FRAME_BUFFER_SIZE) {
+                    frameBuffer.shift();  // Keep only last N frames
+                }
+                
+                const response = await fetch('{% url "recognize_face_python" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify({ image: imageData, step: 'detect' })
+                });
+                
+                const data = await response.json();
+                
+                // Clear previous boxes
+                document.getElementById('overlay').innerHTML = '';
+                
+                if (data.success && data.faces_found > 0) {
+                    consecutiveDetections++;
+                    currentFaceCount = data.faces_found;
+                    
+                    // Draw face boxes with quality indicator
+                    data.faces.forEach(face => {
+                        const qualityColor = face.quality === 'good' ? '#10b981' : 
+                                           face.quality === 'fair' ? '#f59e0b' : '#ef4444';
+                        drawFaceBox(face.location, false, qualityColor);
+                    });
+                    
+                    // Show quality info
+                    const goodFaces = data.faces.filter(f => f.quality === 'good').length;
+                    document.getElementById('systemStatus').textContent = 
+                        `${data.faces_found} yuz topildi (${goodFaces} yaxshi sifat)`;
+                    
+                    // STEP 2 ga o'tish - cooldown va ketma-ket aniqlash tekshirish
+                    const now = Date.now();
+                    if (!isRecognizing && 
+                        (now - lastRecognizeTime) > RECOGNIZE_COOLDOWN &&
+                        consecutiveDetections >= MIN_CONSECUTIVE_DETECTIONS &&
+                        goodFaces > 0) {  // Only proceed if at least one good quality face
+                        console.log(`[Detect] ${data.faces_found} faces found, proceeding to recognition...`);
+                        
+                        // Use best quality frame from buffer
+                        const bestFrame = await getBestFrame();
+                        recognizeFace(bestFrame, data.faces);
+                    }
+                } else {
+                    consecutiveDetections = 0;
+                    currentFaceCount = 0;
+                    document.getElementById('systemStatus').textContent = 'Kuzatilmoqda...';
+                }
+                
+            } catch (error) {
+                console.error('[Detect] Error:', error);
+            }
+            
+            isDetecting = false;
+        }
+        
+        // ============ STEP 2: YUZ TANISH (DeepFace - Batch Recognition) ============
+        async function recognizeFace(imageData, faceLocations) {
+            isRecognizing = true;
+            lastRecognizeTime = Date.now();
+            consecutiveDetections = 0;
+            
+            document.getElementById('systemStatus').textContent = `DeepFace ${currentFaceCount} yuzni tahlil qilmoqda...`;
+            
+            console.log(`[Recognition] Starting batch recognition for ${currentFaceCount} face(s)...`);
+            
+            try {
+                const response = await fetch('{% url "recognize_face_python" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify({ image: imageData, step: 'recognize' })
+                });
+                
+                const data = await response.json();
+                console.log('[Recognition] Response:', data);
+                
+                // Clear and redraw
+                document.getElementById('overlay').innerHTML = '';
+                
+                if (data.success && data.matched && data.faces && data.faces.length > 0) {
+                    console.log(`[Recognition SUCCESS] ${data.faces.length} / ${data.total_detected || 'N/A'} face(s) matched`);
+                    
+                    // Draw all recognized faces
+                    data.faces.forEach((face, index) => {
+                        if (face.location) {
+                            drawDetection(face.location, face);
+                        } else if (faceLocations && faceLocations[index]) {
+                            drawDetection(faceLocations[index].location, face);
+                        }
+                        
+                        // Mark attendance for each unique person
+                        if (face.user_id && !detectedUsers.has(face.user_id)) {
+                            detectedUsers.add(face.user_id);
+                            markAttendance(face.user_id, face.confidence, imageData);
+                            
+                            // Allow re-recognition after 30 seconds
+                            setTimeout(() => {
+                                detectedUsers.delete(face.user_id);
+                            }, 30000);
+                        }
+                    });
+                    
+                    document.getElementById('systemStatus').textContent = 
+                        data.faces.length === 1 
+                            ? `✅ ${data.faces[0].full_name} - ${(data.faces[0].confidence * 100).toFixed(1)}%`
+                            : `✅ ${data.faces.length} kishi tanildi`;
+                    
+                } else {
+                    // Faces detected but not recognized
+                    console.warn('[Recognition] No matches found');
+                    if (faceLocations && faceLocations.length > 0) {
+                        faceLocations.forEach(f => drawFaceBox(f.location, true, '#ef4444'));
+                    }
+                    document.getElementById('systemStatus').textContent = 
+                        data.total_detected 
+                            ? `Yuz tanilmadi (${data.total_detected} yuz topilgan)` 
+                            : 'Yuz tanilmadi';
+                }
+                
+            } catch (error) {
+                console.error('[Recognition] Error:', error);
+                document.getElementById('systemStatus').textContent = 'Xatolik yuz berdi';
+            }
+            
+            isRecognizing = false;
+        }
+        
+        // Simple face box (detect step) with quality indicator
+        function drawFaceBox(loc, isUnknown, color = '#10b981') {
+            const overlay = document.getElementById('overlay');
+            const scaleX = video.offsetWidth / video.videoWidth;
+            const scaleY = video.offsetHeight / video.videoHeight;
+            
+            const x = loc.left * scaleX;
+            const y = loc.top * scaleY;
+            const width = loc.width * scaleX;
+            const height = loc.height * scaleY;
+            
+            const box = document.createElement('div');
+            box.className = isUnknown ? 'detection-box unknown' : 'detection-box';
+            box.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px;border-color:${color};`;
+            
+            if (isUnknown) {
+                const label = document.createElement('div');
+                label.className = 'detection-label unknown';
+                label.style.cssText = `left:${x}px;top:${y - 40}px;`;
+                label.textContent = "Noma'lum";
+                overlay.appendChild(label);
+            }
+            
+            overlay.appendChild(box);
+        }
+        
+        // Detection box with user info (recognize step)
+        function drawDetection(loc, face) {
+            const overlay = document.getElementById('overlay');
+            const scaleX = video.offsetWidth / video.videoWidth;
+            const scaleY = video.offsetHeight / video.videoHeight;
+            
+            const x = loc.left * scaleX;
+            const y = loc.top * scaleY;
+            const width = loc.width * scaleX;
+            const height = loc.height * scaleY;
+            
+            const box = document.createElement('div');
+            box.className = 'detection-box';
+            box.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px;`;
+            
+            const label = document.createElement('div');
+            label.className = 'detection-label';
+            label.style.cssText = `left:${x}px;top:${y - 50}px;`;
+            label.innerHTML = `
+                <div>${face.full_name}</div>
+                <div style="font-size:11px;opacity:0.9">${face.role} • ${(face.confidence * 100).toFixed(1)}%</div>
+            `;
+            
+            overlay.appendChild(box);
+            overlay.appendChild(label);
+        }
+        
+        // Mark attendance via API
+        async function markAttendance(userId, confidence, imageData) {
+            try {
+                const response = await fetch('{% url "mark_attendance" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        action: 'check_in',
+                        confidence: confidence,
+                        image: imageData
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Show toast with user details
+                    const details = `${data.user.role} • ${(confidence * 100).toFixed(1)}% aniqlik`;
+                    showNotification(data.user.full_name, 'success', details);
+                    addToRecentDetections(data.user, data.time, data.status);
+                    updateStats(data.stats);
+                }
+            } catch (error) {
+                console.error('Mark attendance error:', error);
+            }
+        }
+        
+        // Add to recent detections list
+        function addToRecentDetections(user, time, status) {
+            const container = document.getElementById('recentDetections');
+            const item = document.createElement('div');
+            item.className = 'bg-gray-50 rounded-lg p-4 slide-in';
+            
+            let avatarHTML;
+            if (user.img_url) {
+                avatarHTML = `<img src="${user.img_url}" alt="${user.full_name}" class="w-10 h-10 rounded-full object-cover border-2 border-green-400">`;
+            } else {
+                avatarHTML = `<div class="w-10 h-10 rounded-full bg-green-600 flex items-center justify-center text-white font-bold">
+                    ${user.full_name.charAt(0).toUpperCase()}
+                </div>`;
+            }
+            
+            item.innerHTML = `
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center space-x-3">
+                        ${avatarHTML}
+                        <div>
+                            <div class="font-semibold text-gray-900 text-sm">${user.full_name}</div>
+                            <div class="text-xs text-gray-500">${user.role}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between text-xs text-gray-600">
+                    <span><i class="bi bi-clock mr-1"></i>${time}</span>
+                    <span class="px-2 py-1 rounded-full bg-green-100 text-green-800">${status}</span>
+                </div>
+            `;
+            
+            container.insertBefore(item, container.firstChild);
+            
+            if (container.children.length > 10) {
+                container.removeChild(container.lastChild);
+            }
+        }
+        
+        // Update stats dynamically
+        function updateStats(stats) {
+            if (stats) {
+                document.getElementById('statTotal').textContent = stats.total || 0;
+                document.getElementById('statPresent').textContent = stats.present || 0;
+                document.getElementById('statLate').textContent = stats.late || 0;
+                document.getElementById('statLeft').textContent = stats.left || 0;
+            }
+        }
+        
+        // Show toast notification (supports multiple simultaneous toasts)
+        function showNotification(message, type = 'success', details = '') {
+            const container = document.getElementById('toastContainer');
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}-notification`;
+            
+            const icon = type === 'success' ? 'bi-check-circle-fill' : 'bi-x-circle-fill';
+            
+            notification.innerHTML = `
+                <i class="bi ${icon} notification-icon"></i>
+                <div class="notification-content">
+                    <div class="notification-title">${message}</div>
+                    ${details ? `<div class="notification-text">${details}</div>` : ''}
+                </div>
+            `;
+            
+            container.appendChild(notification);
+            
+            // Limit to 5 notifications max
+            while (container.children.length > 5) {
+                container.removeChild(container.firstChild);
+            }
+            
+            // Auto remove after 2.5 seconds with animation
+            setTimeout(() => {
+                notification.classList.add('removing');
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.remove();
+                    }
+                }, 300);
+            }, 2500);
+        }
+    </script>
+</body>
+</html>

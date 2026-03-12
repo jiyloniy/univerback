@@ -1,0 +1,193 @@
+{% extends 'accounts/dean_base.html' %}
+
+{% block title %}Talabalar -UniverFace{% endblock %}
+{% block page_title %}Talabalar{% endblock %}
+{% block page_subtitle %}{{ faculty.name }} fakulteti talabalari{% endblock %}
+
+{% block content %}
+<!-- Header Actions -->
+<div class="flex flex-col md:flex-row justify-between items-center mb-6 space-y-4 md:space-y-0">
+    <div class="flex-1 max-w-md w-full">
+        <form method="get" class="relative">
+            <input type="text" name="search" value="{{ search_query }}" placeholder="Talaba qidirish..." class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+            <i class="bi bi-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+        </form>
+    </div>
+    <div class="flex space-x-2">
+        <select name="group" onchange="filterByGroup(this.value)" class="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+            <option value="">Barcha guruhlar</option>
+            {% for group in groups %}
+            <option value="{{ group.id }}" {% if group_filter == group.id|stringformat:"s" %}selected{% endif %}>
+                {{ group.name }}
+            </option>
+            {% endfor %}
+        </select>
+        <a href="{% url 'dean_student_create' %}" class="px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-medium rounded-lg hover:from-purple-700 hover:to-pink-700 transition-all duration-200 shadow-lg hover:shadow-xl whitespace-nowrap">
+            <i class="bi bi-person-plus-fill mr-2"></i>
+            Talaba qo'shish
+        </a>
+    </div>
+</div>
+
+<!-- Students Table -->
+{% if page_obj %}
+<div class="bg-white rounded-xl shadow-lg overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full">
+            <thead class="bg-gradient-to-r from-purple-600 to-pink-600 text-white">
+                <tr>
+                    <th class="px-6 py-4 text-left text-sm font-semibold">#</th>
+                    <th class="px-6 py-4 text-left text-sm font-semibold">Talaba</th>
+                    <th class="px-6 py-4 text-left text-sm font-semibold">Guruh</th>
+                    <th class="px-6 py-4 text-left text-sm font-semibold">Aloqa</th>
+                    <th class="px-6 py-4 text-left text-sm font-semibold">Face ID</th>
+                    <th class="px-6 py-4 text-center text-sm font-semibold">Amallar</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+                {% for student in page_obj %}
+                <tr class="hover:bg-gradient-to-r hover:from-purple-50 hover:to-pink-50 transition-colors duration-200">
+                    <td class="px-6 py-4">
+                        <span class="text-gray-600 font-medium">{{ forloop.counter }}</span>
+                    </td>
+                    <td class="px-6 py-4">
+                        <div class="flex items-center">
+                            {% if student.img %}
+                                <img src="{{ student.img.url }}" alt="{{ student.username }}" class="w-12 h-12 rounded-full object-cover border-2 border-purple-200">
+                            {% else %}
+                                <div class="w-12 h-12 rounded-full bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center text-white font-bold">
+                                    {{ student.first_name|slice:":1" }}{{ student.last_name|slice:":1" }}
+                                </div>
+                            {% endif %}
+                            <div class="ml-3">
+                                <p class="font-semibold text-gray-800">{{ student.get_full_name|default:student.username }}</p>
+                                <p class="text-sm text-gray-500">@{{ student.username }}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4">
+                        {% if student.group %}
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-gradient-to-r from-purple-100 to-pink-100 text-purple-800">
+                                <i class="bi bi-collection-fill mr-1"></i>
+                                {{ student.group.name }}
+                            </span>
+                        {% else %}
+                            <span class="text-gray-400 text-sm">Guruh yo'q</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-6 py-4">
+                        <div class="space-y-1">
+                            {% if student.email %}
+                                <p class="text-sm text-gray-600">
+                                    <i class="bi bi-envelope-fill text-purple-600 mr-1"></i>
+                                    {{ student.email }}
+                                </p>
+                            {% endif %}
+                            {% if student.phone %}
+                                <p class="text-sm text-gray-600">
+                                    <i class="bi bi-telephone-fill text-purple-600 mr-1"></i>
+                                    {{ student.phone }}
+                                </p>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td class="px-6 py-4">
+                        {% if student.face_images.count > 0 %}
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                <i class="bi bi-check-circle-fill mr-1"></i>
+                                {{ student.face_images.count }} ta rasm
+                            </span>
+                        {% else %}
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                <i class="bi bi-exclamation-circle-fill mr-1"></i>
+                                Yo'q
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td class="px-6 py-4">
+                        <div class="flex items-center justify-center space-x-2">
+                            <a href="{% url 'user_face_images' student.id %}" class="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors" title="Face rasmlar">
+                                <i class="bi bi-camera-fill text-lg"></i>
+                            </a>
+                            <a href="{% url 'dean_student_update' student.id %}" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Tahrirlash">
+                                <i class="bi bi-pencil-square text-lg"></i>
+                            </a>
+                            <a href="{% url 'dean_student_delete' student.id %}" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="O'chirish">
+                                <i class="bi bi-trash text-lg"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Pagination -->
+{% if page_obj.has_other_pages %}
+<div class="flex justify-center items-center space-x-2 mt-8">
+    {% if page_obj.has_previous %}
+        <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if group_filter %}&group={{ group_filter }}{% endif %}" class="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+            <i class="bi bi-chevron-double-left"></i>
+        </a>
+        <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if group_filter %}&group={{ group_filter }}{% endif %}" class="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+            <i class="bi bi-chevron-left"></i>
+        </a>
+    {% endif %}
+
+    <span class="px-6 py-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg font-medium">
+        {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+    </span>
+
+    {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if group_filter %}&group={{ group_filter }}{% endif %}" class="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+            <i class="bi bi-chevron-right"></i>
+        </a>
+        <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if group_filter %}&group={{ group_filter }}{% endif %}" class="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+            <i class="bi bi-chevron-double-right"></i>
+        </a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<!-- Empty State -->
+<div class="bg-white rounded-xl shadow-lg p-12 text-center">
+    <div class="w-24 h-24 bg-gradient-to-br from-purple-100 to-pink-100 rounded-full flex items-center justify-center mx-auto mb-6">
+        <i class="bi bi-people-fill text-5xl text-purple-600"></i>
+    </div>
+    <h3 class="text-2xl font-bold text-gray-800 mb-2">Talabalar topilmadi</h3>
+    <p class="text-gray-500 mb-6">
+        {% if search_query or group_filter %}
+            Fitrlash natijasida talabalar topilmadi
+        {% else %}
+            Hozircha talabalar yo'q. Birinchi talabani qo'shing!
+        {% endif %}
+    </p>
+    {% if search_query or group_filter %}
+        <a href="{% url 'dean_student_list' %}" class="inline-flex items-center px-6 py-3 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200 transition-all duration-200 mr-2">
+            <i class="bi bi-x-lg mr-2"></i>
+            Filtrni tozalash
+        </a>
+    {% endif %}
+    <a href="{% url 'dean_student_create' %}" class="inline-flex items-center px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-medium rounded-lg hover:from-purple-700 hover:to-pink-700 transition-all duration-200 shadow-lg hover:shadow-xl">
+        <i class="bi bi-person-plus-fill mr-2"></i>
+        Talaba qo'shish
+    </a>
+</div>
+{% endif %}
+
+<script>
+function filterByGroup(groupId) {
+    const url = new URL(window.location);
+    if (groupId) {
+        url.searchParams.set('group', groupId);
+    } else {
+        url.searchParams.delete('group');
+    }
+    url.searchParams.delete('page');
+    window.location = url;
+}
+</script>
+{% endblock %}

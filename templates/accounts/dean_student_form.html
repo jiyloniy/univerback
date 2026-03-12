@@ -1,0 +1,239 @@
+{% extends 'accounts/dean_base.html' %}
+
+{% block title %}{% if action == 'create' %}Talaba qo'shish{% else %}Talabani tahrirlash{% endif %} -UniverFace{% endblock %}
+{% block page_title %}{% if action == 'create' %}Talaba qo'shish{% else %}Talabani tahrirlash{% endif %}{% endblock %}
+{% block page_subtitle %}{{ faculty.name }} fakulteti{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <div class="bg-white rounded-xl shadow-lg p-8">
+        <!-- Header -->
+        <div class="flex items-center mb-8">
+            <div class="w-16 h-16 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl flex items-center justify-center text-white shadow-lg">
+                <i class="bi bi-person-plus-fill text-3xl"></i>
+            </div>
+            <div class="ml-4">
+                <h2 class="text-2xl font-bold text-gray-800">
+                    {% if action == 'create' %}Yangi talaba qo'shish{% else %}Talabani tahrirlash{% endif %}
+                </h2>
+                <p class="text-gray-500 text-sm">Talaba ma'lumotlarini kiriting</p>
+            </div>
+        </div>
+
+        <!-- Form -->
+        <form method="post" enctype="multipart/form-data" class="space-y-6">
+            {% csrf_token %}
+
+            <!-- Personal Info Section -->
+            <div class="border-b border-gray-200 pb-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">
+                    <i class="bi bi-person-badge text-purple-600 mr-2"></i>
+                    Shaxsiy ma'lumotlar
+                </h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- First Name -->
+                    <div>
+                        <label for="first_name" class="block text-sm font-medium text-gray-700 mb-2">
+                            Ism *
+                        </label>
+                        <input type="text" name="first_name" id="first_name" value="{{ student.first_name|default:'' }}" required
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+
+                    <!-- Last Name -->
+                    <div>
+                        <label for="last_name" class="block text-sm font-medium text-gray-700 mb-2">
+                            Familiya *
+                        </label>
+                        <input type="text" name="last_name" id="last_name" value="{{ student.last_name|default:'' }}" required
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+
+                    <!-- Username -->
+                    <div>
+                        <label for="username" class="block text-sm font-medium text-gray-700 mb-2">
+                            Username *
+                        </label>
+                        <input type="text" name="username" id="username" value="{{ student.username|default:'' }}" required
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="Masalan: johndoe">
+                    </div>
+
+                    <!-- Password -->
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-gray-700 mb-2">
+                            Parol {% if action == 'update' %}(O'zgartirish uchun){% else %}*{% endif %}
+                        </label>
+                        <input type="password" name="password" id="password" {% if action == 'create' %}required{% endif %}
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contact Info Section -->
+            <div class="border-b border-gray-200 pb-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">
+                    <i class="bi bi-telephone text-purple-600 mr-2"></i>
+                    Aloqa ma'lumotlari
+                </h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Email -->
+                    <div>
+                        <label for="email" class="block text-sm font-medium text-gray-700 mb-2">
+                            Email
+                        </label>
+                        <input type="email" name="email" id="email" value="{{ student.email|default:'' }}"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="student@example.com">
+                    </div>
+
+                    <!-- Phone -->
+                    <div>
+                        <label for="phone" class="block text-sm font-medium text-gray-700 mb-2">
+                            Telefon
+                        </label>
+                        <input type="tel" name="phone" id="phone" value="{{ student.phone|default:'' }}"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="+998 90 123 45 67">
+                    </div>
+                    
+                    <!-- Birth Date -->
+                    <div class="md:col-span-2">
+                        <label for="birth_date" class="block text-sm font-medium text-gray-700 mb-2">
+                            Tug'ilgan sana
+                        </label>
+                        <input type="date" name="birth_date" id="birth_date" value="{% if student.birth_date %}{{ student.birth_date|date:'Y-m-d' }}{% endif %}"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Academic Info Section -->
+            <div class="border-b border-gray-200 pb-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">
+                    <i class="bi bi-book text-purple-600 mr-2"></i>
+                    O'quv ma'lumotlari
+                </h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Faculty (Read-only) -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Fakultet
+                        </label>
+                        <div class="px-4 py-3 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg border border-purple-200">
+                            <span class="font-medium text-gray-800">{{ faculty.name }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Group -->
+                    <div>
+                        <label for="group" class="block text-sm font-medium text-gray-700 mb-2">
+                            Guruh *
+                        </label>
+                        <select name="group" id="group" required
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="">Guruhni tanlang</option>
+                            {% for group in groups %}
+                            <option value="{{ group.id }}" {% if student.group.id == group.id %}selected{% endif %}>
+                                {{ group.name }} ({{ group.code }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <!-- Student Status -->
+                    <div>
+                        <label for="student_status" class="block text-sm font-medium text-gray-700 mb-2">
+                            Talaba holati
+                        </label>
+                        <select name="student_status" id="student_status"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="active" {% if not student or student.student_status == 'active' %}selected{% endif %}>O'qishda</option>
+                            <option value="graduated" {% if student.student_status == 'graduated' %}selected{% endif %}>Bitirgan</option>
+                            <option value="expelled" {% if student.student_status == 'expelled' %}selected{% endif %}>O'qishdan chetlashtirilgan</option>
+                            <option value="academic_leave" {% if student.student_status == 'academic_leave' %}selected{% endif %}>Akademik ta'tilda</option>
+                            <option value="dropout" {% if student.student_status == 'dropout' %}selected{% endif %}>O'qishni tashlab ketgan</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Enrollment Date -->
+                    <div>
+                        <label for="enrollment_date" class="block text-sm font-medium text-gray-700 mb-2">
+                            O'qishga kirgan sana
+                        </label>
+                        <input type="date" name="enrollment_date" id="enrollment_date" value="{% if student.enrollment_date %}{{ student.enrollment_date|date:'Y-m-d' }}{% endif %}"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Image Section -->
+            <div>
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">
+                    <i class="bi bi-image text-purple-600 mr-2"></i>
+                    Profil rasmi
+                </h3>
+
+                <div class="flex items-center space-x-4">
+                    {% if student.img %}
+                        <img src="{{ student.img.url }}" alt="{{ student.username }}" class="w-24 h-24 rounded-xl object-cover border-2 border-purple-200">
+                    {% else %}
+                        <div class="w-24 h-24 rounded-xl bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center text-white text-3xl font-bold">
+                            ?
+                        </div>
+                    {% endif %}
+                    <div class="flex-1">
+                        <label for="img" class="block text-sm font-medium text-gray-700 mb-2">
+                            Rasm yuklash
+                        </label>
+                        <input type="file" name="img" id="img" accept="image/*"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        <p class="mt-1 text-xs text-gray-500">JPG, PNG yoki GIF (Max 5MB)</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex space-x-3 pt-6 border-t border-gray-200">
+                <button type="submit" class="flex-1 px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-medium rounded-lg hover:from-purple-700 hover:to-pink-700 transition-all duration-200 shadow-lg hover:shadow-xl">
+                    <i class="bi bi-check-lg mr-2"></i>
+                    {% if action == 'create' %}Qo'shish{% else %}Saqlash{% endif %}
+                </button>
+                <a href="{% url 'dean_student_list' %}" class="flex-1 px-6 py-3 bg-gray-100 text-gray-700 font-medium text-center rounded-lg hover:bg-gray-200 transition-all duration-200">
+                    <i class="bi bi-x-lg mr-2"></i>
+                    Bekor qilish
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Help Section -->
+    <div class="mt-6 bg-blue-50 border border-blue-200 rounded-xl p-6">
+        <h3 class="flex items-center text-blue-800 font-semibold mb-3">
+            <i class="bi bi-lightbulb-fill text-xl mr-2"></i>
+            Yordam
+        </h3>
+        <ul class="space-y-2 text-sm text-blue-700">
+            <li class="flex items-start">
+                <i class="bi bi-check-circle-fill mt-0.5 mr-2"></i>
+                <span>Barcha talabalar avtomatik ravishda sizning fakultetingizga biriktiriladi</span>
+            </li>
+            <li class="flex items-start">
+                <i class="bi bi-check-circle-fill mt-0.5 mr-2"></i>
+                <span>Username unikal bo'lishi kerak (takrorlanmasligi shart)</span>
+            </li>
+            <li class="flex items-start">
+                <i class="bi bi-check-circle-fill mt-0.5 mr-2"></i>
+                <span>Face recognition uchun talabaning yuz rasmlarini keyinroq qo'shishingiz mumkin</span>
+            </li>
+            <li class="flex items-start">
+                <i class="bi bi-check-circle-fill mt-0.5 mr-2"></i>
+                <span>Parolni faqat o'zgartirish kerak bo'lganda kiriting</span>
+            </li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

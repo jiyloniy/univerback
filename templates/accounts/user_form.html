@@ -1,0 +1,529 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}{% if action == 'create' %}Yangi user qo'shish{% else %}User tahrirlash{% endif %} - Admin Panel{% endblock %}
+
+{% block page_title %}{% if action == 'create' %}Yangi user qo'shish{% else %}User tahrirlash{% endif %}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <!-- Back Button -->
+    <div class="mb-6">
+        <a href="{% url 'user_list' %}" class="inline-flex items-center text-blue-600 hover:text-blue-700 font-medium">
+            <i class="bi bi-arrow-left mr-2"></i>
+            Orqaga qaytish
+        </a>
+    </div>
+
+    <!-- Form Card -->
+    <div class="bg-white rounded-xl shadow-md p-8">
+        <div class="flex items-center mb-6">
+            <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mr-4">
+                <i class="bi bi-{% if action == 'create' %}person-plus-fill{% else %}pencil-square{% endif %} text-2xl text-blue-600"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold text-gray-900">
+                    {% if action == 'create' %}Yangi foydalanuvchi qo'shish{% else %}Foydalanuvchini tahrirlash{% endif %}
+                </h2>
+                <p class="text-gray-600">
+                    {% if action == 'create' %}Yangi foydalanuvchi yaratish uchun ma'lumotlarni kiriting{% else %}Foydalanuvchi ma'lumotlarini yangilang{% endif %}
+                </p>
+            </div>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Profile Image -->
+                <div class="md:col-span-2">
+                    <label for="img" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-image-fill mr-1"></i>
+                        Profil rasmi
+                    </label>
+                    {% if user_obj and user_obj.img %}
+                    <div class="mb-3">
+                        <img src="{{ user_obj.img.url }}" alt="Profil" class="w-32 h-32 object-cover rounded-lg border-2 border-gray-200">
+                    </div>
+                    {% endif %}
+                    <input 
+                        type="file" 
+                        id="img" 
+                        name="img" 
+                        accept="image/*"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                    <p class="text-xs text-gray-500 mt-1">JPG, PNG yoki GIF (max. 5MB)</p>
+                </div>
+                
+                <!-- Username -->
+                <div>
+                    <label for="username" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-person-fill mr-1"></i>
+                        Foydalanuvchi nomi <span class="text-red-500">*</span>
+                    </label>
+                    <input 
+                        type="text" 
+                        id="username" 
+                        name="username" 
+                        value="{% if user_obj %}{{ user_obj.username }}{% endif %}"
+                        required
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="username"
+                    >
+                </div>
+
+                <!-- Email -->
+                <div>
+                    <label for="email" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-envelope-fill mr-1"></i>
+                        Email
+                    </label>
+                    <input 
+                        type="email" 
+                        id="email" 
+                        name="email" 
+                        value="{% if user_obj %}{{ user_obj.email }}{% endif %}"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="email@example.com"
+                    >
+                </div>
+
+                <!-- First Name -->
+                <div>
+                    <label for="first_name" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-person mr-1"></i>
+                        Ism
+                    </label>
+                    <input 
+                        type="text" 
+                        id="first_name" 
+                        name="first_name" 
+                        value="{% if user_obj %}{{ user_obj.first_name }}{% endif %}"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="Ism"
+                    >
+                </div>
+
+                <!-- Last Name -->
+                <div>
+                    <label for="last_name" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-person mr-1"></i>
+                        Familiya
+                    </label>
+                    <input 
+                        type="text" 
+                        id="last_name" 
+                        name="last_name" 
+                        value="{% if user_obj %}{{ user_obj.last_name }}{% endif %}"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="Familiya"
+                    >
+                </div>
+
+                <!-- Phone -->
+                <div>
+                    <label for="phone" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-telephone-fill mr-1"></i>
+                        Telefon
+                    </label>
+                    <input 
+                        type="text" 
+                        id="phone" 
+                        name="phone" 
+                        value="{% if user_obj %}{{ user_obj.phone }}{% endif %}"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="+998 90 123 45 67"
+                    >
+                </div>
+
+                <!-- Birth Date -->
+                <div>
+                    <label for="birth_date" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-calendar-event mr-1"></i>
+                        Tug'ilgan sana
+                    </label>
+                    <input 
+                        type="date" 
+                        id="birth_date" 
+                        name="birth_date" 
+                        value="{% if user_obj and user_obj.birth_date %}{{ user_obj.birth_date|date:'Y-m-d' }}{% endif %}"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                </div>
+
+                <!-- Role -->
+                <div>
+                    <label for="role" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-shield-fill mr-1"></i>
+                        Rol <span class="text-red-500">*</span>
+                    </label>
+                    <select 
+                        id="role" 
+                        name="role" 
+                        required
+                        onchange="toggleRoleFields()"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                        <option value="">Rol tanlang</option>
+                        <option value="admin" {% if user_obj and user_obj.role == 'admin' %}selected{% endif %}>
+                            Admin
+                        </option>
+                        <option value="dean" {% if user_obj and user_obj.role == 'dean' %}selected{% endif %}>
+                            Dekan
+                        </option>
+                        <option value="teacher" {% if user_obj and user_obj.role == 'teacher' %}selected{% endif %}>
+                            O'qituvchi
+                        </option>
+                        <option value="staff" {% if user_obj and user_obj.role == 'staff' %}selected{% endif %}>
+                            Xodim
+                        </option>
+                        <option value="student" {% if user_obj and user_obj.role == 'student' %}selected{% endif %}>
+                            Talaba
+                        </option>
+                    </select>
+                </div>
+                
+                <!-- Student Status (for student)-->
+                <div id="student-status-field" class="md:col-span-2">
+                    <label for="student_status" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-mortarboard mr-1"></i>
+                        Talaba holati
+                    </label>
+                    <select 
+                        id="student_status" 
+                        name="student_status"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                        <option value="active" {% if user_obj and user_obj.student_status == 'active' %}selected{% endif %}>O'qishda</option>
+                        <option value="graduated" {% if user_obj and user_obj.student_status == 'graduated' %}selected{% endif %}>Bitirgan</option>
+                        <option value="expelled" {% if user_obj and user_obj.student_status == 'expelled' %}selected{% endif %}>O'qishdan chetlashtirilgan</option>
+                        <option value="academic_leave" {% if user_obj and user_obj.student_status == 'academic_leave' %}selected{% endif %}>Akademik ta'tilda</option>
+                        <option value="dropout" {% if user_obj and user_obj.student_status == 'dropout' %}selected{% endif %}>O'qishni tashlab ketgan</option>
+                    </select>
+                </div>
+                
+                <!-- Enrollment Date (for student) -->
+                <div id="enrollment-date-field">
+                    <label for="enrollment_date" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-calendar-check mr-1"></i>
+                        O'qishga kirgan sana
+                    </label>
+                    <input 
+                        type="date" 
+                        id="enrollment_date" 
+                        name="enrollment_date" 
+                        value="{% if user_obj and user_obj.enrollment_date %}{{ user_obj.enrollment_date|date:'Y-m-d' }}{% endif %}"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                </div>
+                
+                <!-- Employment Status (for teacher/staff) -->
+                <div id="employment-status-field" class="md:col-span-2">
+                    <label for="employment_status" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-briefcase mr-1"></i>
+                        Ish holati
+                    </label>
+                    <select 
+                        id="employment_status" 
+                        name="employment_status"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                        <option value="active" {% if user_obj and user_obj.employment_status == 'active' %}selected{% endif %}>Ishlayapti</option>
+                        <option value="resigned" {% if user_obj and user_obj.employment_status == 'resigned' %}selected{% endif %}>Ishdan ketgan</option>
+                        <option value="retired" {% if user_obj and user_obj.employment_status == 'retired' %}selected{% endif %}>Nafaqaga chiqqan</option>
+                        <option value="suspended" {% if user_obj and user_obj.employment_status == 'suspended' %}selected{% endif %}>To'xtatilgan</option>
+                    </select>
+                </div>
+                
+                <!-- Employment Date (for teacher/staff) -->
+                <div id="employment-date-field">
+                    <label for="employment_date" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-calendar-check mr-1"></i>
+                        Ishga kirgan sana
+                    </label>
+                    <input 
+                        type="date" 
+                        id="employment_date" 
+                        name="employment_date" 
+                        value="{% if user_obj and user_obj.employment_date %}{{ user_obj.employment_date|date:'Y-m-d' }}{% endif %}"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                </div>
+
+                <!-- Work Start Time (for admin/dean/staff) -->
+                <div id="work-start-time-field">
+                    <label for="work_start_time" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-clock mr-1"></i>
+                        Ish boshlanish vaqti
+                    </label>
+                    <input 
+                        type="time" 
+                        id="work_start_time" 
+                        name="work_start_time" 
+                        value="{% if user_obj and user_obj.work_start_time %}{{ user_obj.work_start_time|time:'H:i' }}{% endif %}"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="09:00"
+                    >
+                    <p class="text-xs text-gray-500 mt-1">Kech qolishni tekshirish uchun</p>
+                </div>
+
+                <!-- Work End Time (for admin/dean/staff) -->
+                <div id="work-end-time-field">
+                    <label for="work_end_time" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-clock mr-1"></i>
+                        Ish tugash vaqti
+                    </label>
+                    <input 
+                        type="time" 
+                        id="work_end_time" 
+                        name="work_end_time" 
+                        value="{% if user_obj and user_obj.work_end_time %}{{ user_obj.work_end_time|time:'H:i' }}{% endif %}"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="18:00"
+                    >
+                    <p class="text-xs text-gray-500 mt-1">Ixtiyoriy</p>
+                </div>
+
+                <!-- Password -->
+                <div class="md:col-span-2">
+                    <label for="password" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-lock-fill mr-1"></i>
+                        Parol {% if action == 'create' %}<span class="text-red-500">*</span>{% else %}<span class="text-gray-500 text-xs">(O'zgartirish uchun yangi parolni kiriting)</span>{% endif %}
+                    </label>
+                    <input 
+                        type="password" 
+                        id="password" 
+                        name="password" 
+                        {% if action == 'create' %}required{% endif %}
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="{% if action == 'create' %}Parol{% else %}Yangi parol (ixtiyoriy){% endif %}"
+                    >
+                </div>
+
+                <!-- Faculty (for dean and student) -->
+                <div id="faculty-field">
+                    <label for="faculty" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-building mr-1"></i>
+                        Fakultet
+                    </label>
+                    <select 
+                        id="faculty" 
+                        name="faculty"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                        <option value="">Fakultet tanlang</option>
+                        {% for faculty in faculties %}
+                        <option value="{{ faculty.id }}" {% if user_obj and user_obj.faculty_id == faculty.id %}selected{% endif %}>
+                            {{ faculty.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Group (for students) -->
+                <div id="group-field">
+                    <label for="group" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-people-fill mr-1"></i>
+                        Guruh
+                    </label>
+                    <select 
+                        id="group" 
+                        name="group"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                        <option value="">Avval fakultet tanlang</option>
+                    </select>
+                </div>
+
+                <!-- Department (for staff) -->
+                <div id="department-field">
+                    <label for="department" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-diagram-3-fill mr-1"></i>
+                        Bo'lim
+                    </label>
+                    <select 
+                        id="department" 
+                        name="department"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                        <option value="">Bo'lim tanlang</option>
+                        {% for department in departments %}
+                        <option value="{{ department.id }}" {% if user_obj and user_obj.department_id == department.id %}selected{% endif %}>
+                            {{ department.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex justify-end space-x-4 mt-8 pt-6 border-t border-gray-200">
+                <a href="{% url 'user_list' %}" class="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium">
+                    <i class="bi bi-x-lg mr-2"></i>
+                    Bekor qilish
+                </a>
+                <button type="submit" class="px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all font-semibold shadow-md hover:shadow-lg">
+                    <i class="bi bi-{% if action == 'create' %}check-lg{% else %}save{% endif %} mr-2"></i>
+                    {% if action == 'create' %}Yaratish{% else %}Saqlash{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Info Box -->
+    <div class="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
+        <div class="flex">
+            <div class="flex-shrink-0">
+                <i class="bi bi-info-circle-fill text-blue-600 text-xl"></i>
+            </div>
+            <div class="ml-3">
+                <h3 class="text-sm font-medium text-blue-900">Ma'lumot</h3>
+                <div class="mt-2 text-sm text-blue-700">
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>Foydalanuvchi nomi noyob bo'lishi kerak</li>
+                        <li>Parol kamida 8 ta belgidan iborat bo'lishi tavsiya etiladi</li>
+                        <li>Email ixtiyoriy, lekin noyob bo'lishi kerak</li>
+                        <li><strong>Admin:</strong> Bo'lim va ish vaqtlari tanlanadi</li>
+                        <li><strong>Dekan:</strong> Fakultet va ish vaqtlari tanlanadi</li>
+                        <li><strong>Xodim:</strong> Bo'lim va ish vaqtlari tanlanadi</li>
+                        <li><strong>O'qituvchi:</strong> Dars jadvali bo'yicha tekshiriladi</li>
+                        <li><strong>Talaba:</strong> Fakultet, guruh va dars jadvali bo'yicha</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Role-based field visibility logic
+function toggleRoleFields() {
+    const role = document.getElementById('role').value;
+    
+    // Get all conditional fields
+    const facultyField = document.getElementById('faculty-field');
+    const departmentField = document.getElementById('department-field');
+    const groupField = document.getElementById('group-field');
+    const studentStatusField = document.getElementById('student-status-field');
+    const enrollmentDateField = document.getElementById('enrollment-date-field');
+    const employmentStatusField = document.getElementById('employment-status-field');
+    const employmentDateField = document.getElementById('employment-date-field');
+    const workStartTimeField = document.getElementById('work-start-time-field');
+    const workEndTimeField = document.getElementById('work-end-time-field');
+    
+    const facultySelect = document.getElementById('faculty');
+    const departmentSelect = document.getElementById('department');
+    const groupSelect = document.getElementById('group');
+    
+    // Hide all fields by default
+    facultyField.style.display = 'none';
+    departmentField.style.display = 'none';
+    groupField.style.display = 'none';
+    studentStatusField.style.display = 'none';
+    enrollmentDateField.style.display = 'none';
+    employmentStatusField.style.display = 'none';
+    employmentDateField.style.display = 'none';
+    workStartTimeField.style.display = 'none';
+    workEndTimeField.style.display = 'none';
+    
+    // Disable all selects
+    facultySelect.disabled = true;
+    departmentSelect.disabled = true;
+    groupSelect.disabled = true;
+    
+    // Clear required attributes
+    facultySelect.removeAttribute('required');
+    departmentSelect.removeAttribute('required');
+    groupSelect.removeAttribute('required');
+    
+    if (role === 'admin') {
+        // Admin: department + work time fields
+        departmentField.style.display = 'block';
+        workStartTimeField.style.display = 'block';
+        workEndTimeField.style.display = 'block';
+        departmentSelect.disabled = false;
+        departmentSelect.setAttribute('required', 'required');
+    } else if (role === 'dean') {
+        // Dean: faculty + work time fields
+        facultyField.style.display = 'block';
+        workStartTimeField.style.display = 'block';
+        workEndTimeField.style.display = 'block';
+        facultySelect.disabled = false;
+        facultySelect.setAttribute('required', 'required');
+    } else if (role === 'staff') {
+        // Staff: department + employment fields + work time
+        departmentField.style.display = 'block';
+        employmentStatusField.style.display = 'block';
+        employmentDateField.style.display = 'block';
+        workStartTimeField.style.display = 'block';
+        workEndTimeField.style.display = 'block';
+        departmentSelect.disabled = false;
+        departmentSelect.setAttribute('required', 'required');
+    } else if (role === 'teacher') {
+        // Teacher: employment fields only
+        employmentStatusField.style.display = 'block';
+        employmentDateField.style.display = 'block';
+    } else if (role === 'student') {
+        // Student: faculty, group + student fields
+        facultyField.style.display = 'block';
+        groupField.style.display = 'block';
+        studentStatusField.style.display = 'block';
+        enrollmentDateField.style.display = 'block';
+        facultySelect.disabled = false;
+        groupSelect.disabled = false;
+        facultySelect.setAttribute('required', 'required');
+        groupSelect.setAttribute('required', 'required');
+    }
+}
+
+// Call on page load and role change
+document.addEventListener('DOMContentLoaded', function() {
+    toggleRoleFields();
+    
+    // Load groups when faculty changes
+    const facultySelect = document.getElementById('faculty');
+    const groupSelect = document.getElementById('group');
+    
+    if (facultySelect && groupSelect) {
+        facultySelect.addEventListener('change', function() {
+            const facultyId = this.value;
+            if (facultyId) {
+                loadGroups(facultyId);
+            } else {
+                groupSelect.innerHTML = '<option value="">Avval fakultet tanlang</option>';
+            }
+        });
+        
+        // Load initial groups if editing and faculty is selected
+        {% if user_obj and user_obj.faculty_id %}
+        loadGroups({{ user_obj.faculty_id }}, {{ user_obj.group_id|default:'null' }});
+        {% endif %}
+    }
+    
+    function loadGroups(facultyId, selectedGroupId = null) {
+        fetch(`/api/groups-by-faculty/?faculty_id=${facultyId}`)
+            .then(response => response.json())
+            .then(data => {
+                groupSelect.innerHTML = '<option value="">Guruh tanlang</option>';
+                if (data.groups && data.groups.length > 0) {
+                    data.groups.forEach(group => {
+                        const option = document.createElement('option');
+                        option.value = group.id;
+                        option.textContent = `${group.name} (${group.code})`;
+                        if (selectedGroupId && group.id === selectedGroupId) {
+                            option.selected = true;
+                        }
+                        groupSelect.appendChild(option);
+                    });
+                } else {
+                    groupSelect.innerHTML = '<option value="">Bu fakultetda guruh yo\'q</option>';
+                }
+            })
+            .catch(error => {
+                console.error('Guruhlarni yuklashda xato:', error);
+                groupSelect.innerHTML = '<option value="">Xatolik yuz berdi</option>';
+            });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,589 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}Yuz rasmlari - {{ user_obj.get_full_name }} - {% if is_dean %}Dekan Panel{% else %}Admin Panel{% endif %}{% endblock %}
+
+{% block page_title %}Yuz rasmlari (Face ID){% endblock %}
+
+<style>
+@keyframes pulse-guide {
+    0%, 100% {
+        opacity: 0.4;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.7;
+        transform: scale(1.02);
+    }
+}
+
+.face-guide-active {
+    animation: pulse-guide 2s ease-in-out infinite;
+}
+</style>
+
+{% block content %}
+<!-- Back Button -->
+<div class="mb-6">
+    {% if is_dean %}
+        <a href="{% url 'dean_student_list' %}" class="inline-flex items-center text-blue-600 hover:text-blue-700 font-medium">
+            <i class="bi bi-arrow-left mr-2"></i>
+            Talabalar ro'yxatiga qaytish
+        </a>
+    {% else %}
+        <a href="{% url 'user_list' %}" class="inline-flex items-center text-blue-600 hover:text-blue-700 font-medium">
+            <i class="bi bi-arrow-left mr-2"></i>
+            Foydalanuvchilar ro'yxatiga qaytish
+        </a>
+    {% endif %}
+</div>
+
+<!-- User Info Card -->
+<div class="bg-gradient-to-r from-blue-600 to-blue-700 rounded-2xl shadow-lg p-8 mb-8 text-white">
+    <div class="flex items-center justify-between">
+        <div class="flex items-center">
+            {% if user_obj.img %}
+            <img src="{{ user_obj.img.url }}" alt="{{ user_obj.username }}" class="w-20 h-20 rounded-full object-cover border-4 border-white shadow-lg">
+            {% else %}
+            <div class="w-20 h-20 rounded-full bg-white text-blue-600 flex items-center justify-center text-3xl font-bold shadow-lg">
+                {{ user_obj.username|slice:":1"|upper }}
+            </div>
+            {% endif %}
+            <div class="ml-6">
+                <h1 class="text-3xl font-bold mb-1">
+                    {{ user_obj.get_full_name|default:user_obj.username }}
+                </h1>
+                <p class="text-blue-100 mb-2">@{{ user_obj.username }}</p>
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-white/20 backdrop-blur-sm">
+                    <i class="{{ user_obj.role_icon }} mr-1"></i>
+                    {{ user_obj.get_role_display }}
+                </span>
+            </div>
+        </div>
+        <div class="text-right">
+            <p class="text-blue-100 mb-2">
+                <i class="bi bi-camera-fill mr-2"></i>
+                Jami yuz rasmlari
+            </p>
+            <p class="text-5xl font-bold">{{ face_images.count }}</p>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Form -->
+<div class="bg-white rounded-xl shadow-md p-6 mb-8">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h2 class="text-xl font-bold text-gray-900">
+                <i class="bi bi-camera-fill text-blue-600 mr-2"></i>
+                Yangi yuz rasmi qo'shish
+            </h2>
+            <p class="text-gray-600 text-sm mt-1">Face recognition uchun foydalanuvchi yuzining rasmini yuklang yoki kameradan oling</p>
+        </div>
+    </div>
+    
+    <!-- Tabs -->
+    <div class="flex border-b border-gray-200 mb-6">
+        <button 
+            type="button" 
+            id="uploadTab" 
+            class="tab-button px-6 py-3 font-semibold border-b-2 border-blue-600 text-blue-600 transition-colors"
+            onclick="switchTab('upload')"
+        >
+            <i class="bi bi-upload mr-2"></i>
+            Fayl yuklash
+        </button>
+        <button 
+            type="button" 
+            id="cameraTab" 
+            class="tab-button px-6 py-3 font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-700 transition-colors"
+            onclick="switchTab('camera')"
+        >
+            <i class="bi bi-camera-video mr-2"></i>
+            Kamera orqali
+        </button>
+    </div>
+    
+    <!-- Upload Section -->
+    <div id="uploadSection" class="tab-content">
+        <form method="POST" action="{% url 'face_image_upload' user_obj.id %}" enctype="multipart/form-data" class="space-y-4">
+            {% csrf_token %}
+            
+            <div class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-500 transition-colors">
+                <i class="bi bi-cloud-arrow-up text-5xl text-gray-400 mb-3"></i>
+                <p class="text-gray-700 font-medium mb-2">Yuz rasmini tanlang</p>
+                <p class="text-gray-500 text-sm mb-4">JPG, PNG yoki GIF (max. 10MB)</p>
+                <input 
+                    type="file" 
+                    name="image" 
+                    accept="image/*" 
+                    required
+                    class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                >
+            </div>
+            
+            <div class="flex gap-3">
+                <button type="submit" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors font-semibold shadow-md hover:shadow-lg">
+                    <i class="bi bi-upload mr-2"></i>
+                    Yuklash
+                </button>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Camera Section -->
+    <div id="cameraSection" class="tab-content hidden">
+        <div class="space-y-4">
+            <!-- Video Preview -->
+            <div class="relative bg-gray-900 rounded-lg overflow-hidden mx-auto" style="max-width: 640px; aspect-ratio: 4/3;">
+                <video 
+                    id="cameraVideo" 
+                    autoplay 
+                    playsinline
+                    class="w-full h-full object-cover"
+                    style="display: none;"
+                >
+                </video>
+                <canvas 
+                    id="captureCanvas" 
+                    class="w-full h-full object-cover"
+                    style="display: none;"
+                >
+                </canvas>
+                
+                <!-- Camera not started overlay -->
+                <div id="cameraPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-white">
+                    <i class="bi bi-camera-video-off text-6xl mb-4 opacity-50"></i>
+                    <p class="text-xl font-semibold mb-2">Kamera yoqilmagan</p>
+                    <p class="text-gray-400 text-sm text-center px-4">Kamerani yoqish uchun pastdagi tugmani bosing</p>
+                </div>
+                
+                <!-- Face guide overlay -->
+                <div id="faceGuide" class="absolute inset-0 flex items-center justify-center pointer-events-none" style="display: none;">
+                    <div class="relative">
+                        <!-- Oval guide -->
+                        <div class="w-48 h-60 sm:w-56 sm:h-72 border-4 border-blue-400 rounded-full opacity-50 shadow-2xl"></div>
+                        <!-- Guide text -->
+                        <div class="absolute -top-8 left-1/2 transform -translate-x-1/2 text-blue-300 text-sm font-semibold bg-blue-900/70 px-4 py-2 rounded-full whitespace-nowrap">
+                            Yuzingizni doira ichida joylashtiring
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Camera Controls -->
+            <div class="flex gap-3 justify-center">
+                <button 
+                    type="button" 
+                    id="startCameraBtn" 
+                    onclick="startCamera()"
+                    class="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-colors font-semibold shadow-md hover:shadow-lg"
+                >
+                    <i class="bi bi-camera-video-fill mr-2"></i>
+                    Kamerani yoqish
+                </button>
+                
+                <button 
+                    type="button" 
+                    id="captureBtn" 
+                    onclick="capturePhoto()"
+                    class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors font-semibold shadow-md hover:shadow-lg"
+                    style="display: none;"
+                >
+                    <i class="bi bi-camera-fill mr-2"></i>
+                    Rasm olish
+                </button>
+                
+                <button 
+                    type="button" 
+                    id="retakeBtn" 
+                    onclick="retakePhoto()"
+                    class="bg-yellow-600 text-white px-6 py-3 rounded-lg hover:bg-yellow-700 transition-colors font-semibold shadow-md hover:shadow-lg"
+                    style="display: none;"
+                >
+                    <i class="bi bi-arrow-counterclockwise mr-2"></i>
+                    Qayta olish
+                </button>
+                
+                <button 
+                    type="button" 
+                    id="uploadCapturedBtn" 
+                    onclick="uploadCapturedPhoto()"
+                    class="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-colors font-semibold shadow-md hover:shadow-lg"
+                    style="display: none;"
+                >
+                    <i class="bi bi-check-circle-fill mr-2"></i>
+                    Yuklash
+                </button>
+                
+                <button 
+                    type="button" 
+                    id="stopCameraBtn" 
+                    onclick="stopCamera()"
+                    class="bg-red-600 text-white px-6 py-3 rounded-lg hover:bg-red-700 transition-colors font-semibold shadow-md hover:shadow-lg"
+                    style="display: none;"
+                >
+                    <i class="bi bi-x-circle-fill mr-2"></i>
+                    To'xtatish
+                </button>
+            </div>
+            
+            <!-- Hidden form for camera upload -->
+            <form id="cameraUploadForm" method="POST" action="{% url 'face_image_upload' user_obj.id %}" enctype="multipart/form-data" style="display: none;">
+                {% csrf_token %}
+                <input type="hidden" name="camera_image" id="cameraImageData">
+            </form>
+        </div>
+    </div>
+    
+    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
+        <p class="text-sm text-blue-800">
+            <i class="bi bi-info-circle-fill mr-2"></i>
+            <strong>Maslahat:</strong> Yuz aniq ko'rinadigan, yaxshi yoritilgan rasmlarni yuklang. Bir foydalanuvchi uchun 3-5 ta turli burchakdagi rasmlar tavsiya etiladi.
+        </p>
+    </div>
+</div>
+
+<script>
+let cameraStream = null;
+let capturedImageBlob = null;
+
+// Tab switch function
+function switchTab(tab) {
+    const uploadTab = document.getElementById('uploadTab');
+    const cameraTab = document.getElementById('cameraTab');
+    const uploadSection = document.getElementById('uploadSection');
+    const cameraSection = document.getElementById('cameraSection');
+    
+    if (tab === 'upload') {
+        uploadTab.classList.add('border-blue-600', 'text-blue-600');
+        uploadTab.classList.remove('border-transparent', 'text-gray-500');
+        cameraTab.classList.remove('border-blue-600', 'text-blue-600');
+        cameraTab.classList.add('border-transparent', 'text-gray-500');
+        
+        uploadSection.classList.remove('hidden');
+        cameraSection.classList.add('hidden');
+        
+        // Stop camera if running
+        stopCamera();
+    } else {
+        cameraTab.classList.add('border-blue-600', 'text-blue-600');
+        cameraTab.classList.remove('border-transparent', 'text-gray-500');
+        uploadTab.classList.remove('border-blue-600', 'text-blue-600');
+        uploadTab.classList.add('border-transparent', 'text-gray-500');
+        
+        cameraSection.classList.remove('hidden');
+        uploadSection.classList.add('hidden');
+    }
+}
+
+// Start camera
+async function startCamera() {
+    try {
+        const video = document.getElementById('cameraVideo');
+        const placeholder = document.getElementById('cameraPlaceholder');
+        const faceGuide = document.getElementById('faceGuide');
+        const startBtn = document.getElementById('startCameraBtn');
+        const captureBtn = document.getElementById('captureBtn');
+        const stopBtn = document.getElementById('stopCameraBtn');
+        
+        // Request camera access
+        cameraStream = await navigator.mediaDevices.getUserMedia({ 
+            video: { 
+                width: { ideal: 1280 },
+                height: { ideal: 720 },
+                facingMode: 'user'
+            } 
+        });
+        
+        video.srcObject = cameraStream;
+        video.style.display = 'block';
+        placeholder.style.display = 'none';
+        faceGuide.style.display = 'flex';
+        
+        // Add animation to guide
+        const guideElement = faceGuide.querySelector('.w-48');
+        if (guideElement) {
+            guideElement.classList.add('face-guide-active');
+        }
+        
+        startBtn.style.display = 'none';
+        captureBtn.style.display = 'inline-block';
+        stopBtn.style.display = 'inline-block';
+    } catch (error) {
+        console.error('Kamera xatosi:', error);
+        alert('Kameraga kirishda xatolik yuz berdi. Iltimos, kamera ruxsatini tekshiring.');
+    }
+}
+
+// Capture photo
+function capturePhoto() {
+    const video = document.getElementById('cameraVideo');
+    const canvas = document.getElementById('captureCanvas');
+    const captureBtn = document.getElementById('captureBtn');
+    const retakeBtn = document.getElementById('retakeBtn');
+    const uploadBtn = document.getElementById('uploadCapturedBtn');
+    const stopBtn = document.getElementById('stopCameraBtn');
+    const faceGuide = document.getElementById('faceGuide');
+    
+    // Set canvas size to match video
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    
+    // Draw current video frame to canvas
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0);
+    
+    // Convert canvas to blob
+    canvas.toBlob((blob) => {
+        capturedImageBlob = blob;
+    }, 'image/jpeg', 0.95);
+    
+    // Hide video, show canvas
+    video.style.display = 'none';
+    canvas.style.display = 'block';
+    faceGuide.style.display = 'none';
+    
+    // Update buttons
+    captureBtn.style.display = 'none';
+    stopBtn.style.display = 'none';
+    retakeBtn.style.display = 'inline-block';
+    uploadBtn.style.display = 'inline-block';
+}
+
+// Retake photo
+function retakePhoto() {
+    const video = document.getElementById('cameraVideo');
+    const canvas = document.getElementById('captureCanvas');
+    const captureBtn = document.getElementById('captureBtn');
+    const retakeBtn = document.getElementById('retakeBtn');
+    const uploadBtn = document.getElementById('uploadCapturedBtn');
+    const stopBtn = document.getElementById('stopCameraBtn');
+    const faceGuide = document.getElementById('faceGuide');
+    
+    // Show video, hide canvas
+    video.style.display = 'block';
+    canvas.style.display = 'none';
+    faceGuide.style.display = 'flex';
+    
+    // Add animation back
+    const guideElement = faceGuide.querySelector('.w-48');
+    if (guideElement) {
+        guideElement.classList.add('face-guide-active');
+    }
+    
+    // Update buttons
+    captureBtn.style.display = 'inline-block';
+    stopBtn.style.display = 'inline-block';
+    retakeBtn.style.display = 'none';
+    uploadBtn.style.display = 'none';
+    
+    capturedImageBlob = null;
+}
+
+// Upload captured photo
+async function uploadCapturedPhoto() {
+    if (!capturedImageBlob) {
+        alert('Avval rasm oling!');
+        return;
+    }
+    
+    const uploadBtn = document.getElementById('uploadCapturedBtn');
+    uploadBtn.disabled = true;
+    uploadBtn.innerHTML = '<i class="bi bi-hourglass-split mr-2"></i>Yuklanmoqda...';
+    
+    try {
+        const formData = new FormData();
+        formData.append('image', capturedImageBlob, 'camera_capture.jpg');
+        
+        // Add CSRF token
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        
+        const response = await fetch('{% url "face_image_upload" user_obj.id %}', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken,
+            },
+            body: formData
+        });
+        
+        if (response.ok) {
+            // Success - reload page
+            window.location.reload();
+        } else {
+            alert('Yuklashda xatolik yuz berdi. Iltimos, qayta urinib ko\'ring.');
+            uploadBtn.disabled = false;
+            uploadBtn.innerHTML = '<i class="bi bi-check-circle-fill mr-2"></i>Yuklash';
+        }
+    } catch (error) {
+        console.error('Upload xatosi:', error);
+        alert('Yuklashda xatolik yuz berdi.');
+        uploadBtn.disabled = false;
+        uploadBtn.innerHTML = '<i class="bi bi-check-circle-fill mr-2"></i>Yuklash';
+    }
+}
+
+// Stop camera
+function stopCamera() {
+    if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+    }
+    
+    const video = document.getElementById('cameraVideo');
+    const canvas = document.getElementById('captureCanvas');
+    const placeholder = document.getElementById('cameraPlaceholder');
+    const faceGuide = document.getElementById('faceGuide');
+    const startBtn = document.getElementById('startCameraBtn');
+    const captureBtn = document.getElementById('captureBtn');
+    const retakeBtn = document.getElementById('retakeBtn');
+    const uploadBtn = document.getElementById('uploadCapturedBtn');
+    const stopBtn = document.getElementById('stopCameraBtn');
+    
+    video.style.display = 'none';
+    canvas.style.display = 'none';
+    placeholder.style.display = 'flex';
+    faceGuide.style.display = 'none';
+    
+    // Remove animation class
+    const guideElement = faceGuide.querySelector('.w-48');
+    if (guideElement) {
+        guideElement.classList.remove('face-guide-active');
+    }
+    
+    startBtn.style.display = 'inline-block';
+    captureBtn.style.display = 'none';
+    retakeBtn.style.display = 'none';
+    uploadBtn.style.display = 'none';
+    stopBtn.style.display = 'none';
+    
+    capturedImageBlob = null;
+}
+
+// Clean up camera on page unload
+window.addEventListener('beforeunload', () => {
+    stopCamera();
+});
+</script>
+
+<!-- Face Images Grid -->
+<div class="bg-white rounded-xl shadow-md p-6">
+    <div class="flex items-center justify-between mb-6">
+        <h2 class="text-xl font-bold text-gray-900">
+            <i class="bi bi-images text-blue-600 mr-2"></i>
+            Yuz rasmlari
+        </h2>
+        <span class="px-3 py-1 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium">
+            {{ face_images.count }} ta rasm
+        </span>
+    </div>
+    
+    {% if face_images %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        {% for face_image in face_images %}
+        <div class="group relative bg-gray-50 rounded-xl overflow-hidden border-2 border-gray-200 hover:border-blue-400 transition-all hover:shadow-lg">
+            <!-- Image -->
+            <div class="aspect-square bg-gray-200 relative overflow-hidden">
+                <img src="{{ face_image.image.url }}" alt="Face ID #{{ face_image.id }}" class="w-full h-full object-cover">
+                
+                <!-- Verified Badge -->
+                {% if face_image.is_verified %}
+                <div class="absolute top-3 right-3">
+                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-bold bg-green-500 text-white shadow-lg">
+                        <i class="bi bi-check-circle-fill mr-1"></i>
+                        Tasdiqlangan
+                    </span>
+                </div>
+                {% else %}
+                <div class="absolute top-3 right-3">
+                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-bold bg-yellow-500 text-white shadow-lg">
+                        <i class="bi bi-clock-fill mr-1"></i>
+                        Kutilmoqda
+                    </span>
+                </div>
+                {% endif %}
+                
+                <!-- Encoding Status Badge -->
+                {% if not face_image.encoding %}
+                <div class="absolute top-3 left-3">
+                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-bold bg-red-500 text-white shadow-lg">
+                        <i class="bi bi-exclamation-triangle-fill mr-1"></i>
+                        Encoding yo'q
+                    </span>
+                </div>
+                {% else %}
+                <div class="absolute top-3 left-3">
+                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-bold bg-blue-500 text-white shadow-lg">
+                        <i class="bi bi-cpu-fill mr-1"></i>
+                        Encoding mavjud
+                    </span>
+                </div>
+                {% endif %}
+                
+                <!-- Hover Overlay -->
+                <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 transition-all flex items-center justify-center opacity-0 group-hover:opacity-100">
+                    <div class="flex gap-2 w-full px-4">
+                        <!-- Verify/Generate Button -->
+                        <form method="POST" action="{% url 'face_image_verify' face_image.id %}" class="flex-1">
+                            {% csrf_token %}
+                            <button type="submit" class="w-full {% if not face_image.encoding %}bg-purple-600 hover:bg-purple-700{% else %}bg-white hover:bg-gray-100{% endif %} {% if face_image.encoding %}text-gray-900{% else %}text-white{% endif %} px-3 py-2 rounded-lg transition-colors text-sm font-medium">
+                                {% if not face_image.encoding %}
+                                <i class="bi bi-cpu-fill mr-1"></i>
+                                Encoding yaratish
+                                {% elif face_image.is_verified %}
+                                <i class="bi bi-x-circle mr-1"></i>
+                                Bekor qilish
+                                {% else %}
+                                <i class="bi bi-check-circle mr-1"></i>
+                                Tasdiqlash
+                                {% endif %}
+                            </button>
+                        </form>
+                        
+                        <!-- Delete Button -->
+                        <a href="{% url 'face_image_delete' face_image.id %}" class="bg-red-600 text-white px-3 py-2 rounded-lg hover:bg-red-700 transition-colors text-sm font-medium">
+                            <i class="bi bi-trash-fill"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Info -->
+            <div class="p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-sm font-semibold text-gray-700">Face ID #{{ face_image.id }}</span>
+                </div>
+                <div class="text-xs text-gray-500">
+                    <i class="bi bi-calendar3 mr-1"></i>
+                    {{ face_image.created_at|date:"d.m.Y H:i" }}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-12">
+        <i class="bi bi-camera-video-off text-6xl text-gray-300 mb-4"></i>
+        <p class="text-gray-500 font-medium mb-2">Hozircha yuz rasmlari yo'q</p>
+        <p class="text-gray-400 text-sm">Face recognition uchun yuqoridagi forma orqali rasmlar qo'shing</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Instructions Card -->
+<div class="bg-gradient-to-r from-yellow-50 to-orange-50 border-l-4 border-yellow-400 rounded-lg p-6 mt-8">
+    <div class="flex items-start">
+        <div class="flex-shrink-0">
+            <i class="bi bi-lightbulb-fill text-3xl text-yellow-600"></i>
+        </div>
+        <div class="ml-4">
+            <h3 class="text-lg font-bold text-gray-900 mb-2">Face Recognition haqida</h3>
+            <ul class="text-sm text-gray-700 space-y-1">
+                <li><i class="bi bi-check-circle-fill text-green-600 mr-2"></i>Har bir foydalanuvchi uchun 3-5 ta turli burchakdagi yuz rasmlari tavsiya etiladi</li>
+                <li><i class="bi bi-check-circle-fill text-green-600 mr-2"></i>Rasmlar yaxshi yoritilgan va yuz aniq ko'rinadigan bo'lishi kerak</li>
+                <li><i class="bi bi-check-circle-fill text-green-600 mr-2"></i>Tasdiqlangan rasmlar face recognition tizimida ishlatiladi</li>
+                <li><i class="bi bi-check-circle-fill text-green-600 mr-2"></i>Sifatsiz yoki noaniq rasmlarni o'chirib, yangisini yuklang</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,424 @@
+{% extends 'accounts/dean_base.html' %}
+
+{% block title %}{% if action == 'create' %}Yangi fan qo'shish{% else %}Fanni tahrirlash{% endif %} - Dekan Paneli{% endblock %}
+
+{% block page_title %}{% if action == 'create' %}Yangi fan qo'shish{% else %}Fanni tahrirlash{% endif %}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="mb-6">
+        <a href="{% url 'dean_subject_list' %}" class="inline-flex items-center text-indigo-600 hover:text-indigo-700 font-medium">
+            <i class="bi bi-arrow-left mr-2"></i>
+            Orqaga qaytish
+        </a>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-md p-8">
+        <div class="flex items-center mb-6">
+            <div class="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center mr-4">
+                <i class="bi bi-{% if action == 'create' %}plus-lg{% else %}pencil-square{% endif %} text-2xl text-indigo-600"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold text-gray-900">
+                    {% if action == 'create' %}Yangi fan qo'shish{% else %}Fanni tahrirlash{% endif %}
+                </h2>
+                <p class="text-gray-600">
+                    {{ faculty.name }}
+                </p>
+            </div>
+        </div>
+
+        <form method="POST" id="subject-form">
+            {% csrf_token %}
+            
+            <!-- Subject Information -->
+            <div class="space-y-6 mb-8">
+                <h3 class="text-lg font-semibold text-gray-900 border-b pb-2">Asosiy ma'lumotlar</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="name" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="bi bi-book mr-1"></i>
+                            Fan nomi <span class="text-red-500">*</span>
+                        </label>
+                        <input 
+                            type="text" 
+                            id="name" 
+                            name="name" 
+                            value="{% if subject %}{{ subject.name }}{% endif %}"
+                            required
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                            placeholder="Masalan: Matematika"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="code" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="bi bi-hash mr-1"></i>
+                            Fan kodi <span class="text-red-500">*</span>
+                        </label>
+                        <input 
+                            type="text" 
+                            id="code" 
+                            name="code" 
+                            value="{% if subject %}{{ subject.code }}{% endif %}"
+                            required
+                            maxlength="20"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                            placeholder="Masalan: MATH101"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="credits" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="bi bi-star-fill mr-1"></i>
+                            Kredit soni <span class="text-red-500">*</span>
+                        </label>
+                        <input 
+                            type="number" 
+                            id="credits" 
+                            name="credits" 
+                            value="{% if subject %}{{ subject.credits }}{% else %}3{% endif %}"
+                            required
+                            min="1"
+                            max="10"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                        >
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label for="teacher" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="bi bi-person-fill mr-1"></i>
+                            O'qituvchi
+                        </label>
+                        <select 
+                            id="teacher" 
+                            name="teacher"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                        >
+                            <option value="">O'qituvchi tanlang (ixtiyoriy)</option>
+                            {% for teacher in teachers %}
+                            <option value="{{ teacher.id }}" {% if subject and subject.teacher_id == teacher.id %}selected{% endif %}>
+                                {{ teacher.get_full_name|default:teacher.username }} ({{ teacher.get_role_display }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label for="description" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="bi bi-text-paragraph mr-1"></i>
+                            Tavsif
+                        </label>
+                        <textarea 
+                            id="description" 
+                            name="description" 
+                            rows="3"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                            placeholder="Fan haqida qisqacha ma'lumot..."
+                        >{% if subject %}{{ subject.description }}{% endif %}</textarea>
+                    </div>
+                    
+                    <div class="md:col-span-2">
+                        <label class="flex items-center cursor-pointer">
+                            <input 
+                                type="checkbox" 
+                                id="is_active" 
+                                name="is_active"
+                                {% if not subject or subject.is_active %}checked{% endif %}
+                                class="w-5 h-5 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                            >
+                            <span class="ml-3 flex items-center text-sm font-medium text-gray-700">
+                                <i class="bi bi-check-circle-fill mr-2 text-green-600"></i>
+                                Fan faol (talabalar uchun ko'rinadi)
+                            </span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Schedule Formset -->
+            <div class="space-y-6">
+                <div class="flex items-center justify-between border-b pb-2">
+                    <h3 class="text-lg font-semibold text-gray-900">Dars jadvali</h3>
+                    <button type="button" id="add-schedule" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors text-sm font-medium">
+                        <i class="bi bi-plus-lg mr-1"></i>
+                        Jadval qo'shish
+                    </button>
+                </div>
+
+                <div id="schedules-container" class="space-y-4">
+                    {{ formset.management_form }}
+                    
+                    {% if formset.non_form_errors %}
+                    <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4">
+                        <i class="bi bi-exclamation-triangle-fill mr-2"></i>
+                        {{ formset.non_form_errors }}
+                    </div>
+                    {% endif %}
+                    
+                    {% for form in formset %}
+                    <div class="schedule-form bg-gray-50 p-4 rounded-lg border border-gray-200">
+                        {% if form.errors %}
+                        <div class="bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded mb-3 text-sm">
+                            <i class="bi bi-exclamation-circle mr-1"></i>
+                            {% for field, errors in form.errors.items %}
+                                {% for error in errors %}
+                                    <div>{{ field }}: {{ error }}</div>
+                                {% endfor %}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                    <i class="bi bi-calendar3 mr-1"></i>
+                                    Kun
+                                </label>
+                                {{ form.day_of_week }}
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                    <i class="bi bi-clock mr-1"></i>
+                                    Boshlanish
+                                </label>
+                                {{ form.start_time }}
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                    <i class="bi bi-clock-fill mr-1"></i>
+                                    Tugash
+                                </label>
+                                {{ form.end_time }}
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                    <i class="bi bi-door-closed mr-1"></i>
+                                    Xona
+                                </label>
+                                {{ form.room }}
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                    <i class="bi bi-people mr-1"></i>
+                                    Guruh
+                                </label>
+                                {{ form.group }}
+                            </div>
+                        </div>
+
+                        <div class="mt-3 flex justify-between items-center">
+                            <label class="flex items-center text-sm font-medium text-gray-700 cursor-pointer">
+                                {{ form.is_active }}
+                                <span class="ml-2">
+                                    <i class="bi bi-check-circle mr-1"></i>
+                                    Faol
+                                </span>
+                            </label>
+                            <div>
+                                {% if form.instance.pk %}
+                                <label class="flex items-center text-sm text-red-600 font-medium cursor-pointer">
+                                    {{ form.DELETE }}
+                                    <span class="ml-2">
+                                        <i class="bi bi-trash-fill mr-1"></i>
+                                        O'chirish
+                                    </span>
+                                </label>
+                                {% else %}
+                                <button type="button" class="remove-schedule text-red-600 hover:text-red-700 font-medium text-sm">
+                                    <i class="bi bi-trash-fill mr-1"></i>
+                                    O'chirish
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <p class="text-sm text-gray-500">
+                    <i class="bi bi-info-circle mr-1"></i>
+                    Bir fanni bir kunda bir necha marta o'tishingiz mumkin. Har bir vaqt uchun alohida jadval qo'shing.
+                </p>
+            </div>
+
+            <div class="flex justify-end space-x-4 mt-8 pt-6 border-t border-gray-200">
+                <a href="{% url 'dean_subject_list' %}" class="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium">
+                    <i class="bi bi-x-lg mr-2"></i>
+                    Bekor qilish
+                </a>
+                <button type="submit" class="px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all font-semibold shadow-md hover:shadow-lg">
+                    <i class="bi bi-{% if action == 'create' %}check-lg{% else %}save{% endif %} mr-2"></i>
+                    {% if action == 'create' %}Yaratish{% else %}Saqlash{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    /* Style for Django formset fields */
+    #schedules-container select,
+    #schedules-container input[type="time"],
+    #schedules-container input[type="text"] {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border: 1px solid #d1d5db;
+        border-radius: 0.5rem;
+        font-size: 0.875rem;
+    }
+    
+    #schedules-container select:focus,
+    #schedules-container input:focus {
+        outline: 2px solid #6366f1;
+        border-color: transparent;
+    }
+    
+    #schedules-container input[type="checkbox"] {
+        width: 1rem;
+        height: 1rem;
+        cursor: pointer;
+    }
+
+    .schedule-form:has(input[type="checkbox"][name*="DELETE"]:checked) {
+        opacity: 0.5;
+        background-color: #fee2e2;
+    }
+</style>
+
+<script>
+// Guruhlar ro'yxatini JavaScript uchun
+const allGroups = [
+    {% for group in groups %}
+    { id: {{ group.id }}, name: "{{ group.name }}", code: "{{ group.code }}" },
+    {% endfor %}
+];
+
+document.addEventListener('DOMContentLoaded', function() {
+    const container = document.getElementById('schedules-container');
+    const addButton = document.getElementById('add-schedule');
+    const totalForms = document.querySelector('input[name="schedules-TOTAL_FORMS"]');
+    
+    // Check if elements exist
+    if (!container || !addButton || !totalForms) {
+        console.error('Formset elements not found');
+        return;
+    }
+    
+    // Remove schedule button handler
+    container.addEventListener('click', function(e) {
+        if (e.target.closest('.remove-schedule')) {
+            e.target.closest('.schedule-form').remove();
+            updateFormIndices();
+        }
+    });
+    
+    // Add schedule button
+    addButton.addEventListener('click', function() {
+        const newFormIdx = parseInt(totalForms.value);
+        const template = getEmptyFormTemplate(newFormIdx);
+        container.insertAdjacentHTML('beforeend', template);
+        totalForms.value = newFormIdx + 1;
+    });
+    
+    function updateFormIndices() {
+        const forms = container.querySelectorAll('.schedule-form');
+        totalForms.value = forms.length;
+        
+        forms.forEach((form, idx) => {
+            const inputs = form.querySelectorAll('input, select');
+            inputs.forEach(input => {
+                const name = input.getAttribute('name');
+                if (name) {
+                    input.setAttribute('name', name.replace(/schedules-\d+-/, `schedules-${idx}-`));
+                    input.setAttribute('id', `id_schedules-${idx}-${name.split('-').pop()}`);
+                }
+            });
+        });
+    }
+    
+    function getEmptyFormTemplate(idx) {
+        return `
+        <div class="schedule-form bg-gray-50 p-4 rounded-lg border border-gray-200">
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-calendar3 mr-1"></i>
+                        Kun
+                    </label>
+                    <select name="schedules-${idx}-day_of_week" id="id_schedules-${idx}-day_of_week" class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                        <option value="">---------</option>
+                        <option value="monday">Dushanba</option>
+                        <option value="tuesday">Seshanba</option>
+                        <option value="wednesday">Chorshanba</option>
+                        <option value="thursday">Payshanba</option>
+                        <option value="friday">Juma</option>
+                        <option value="saturday">Shanba</option>
+                        <option value="sunday">Yakshanba</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-clock mr-1"></i>
+                        Boshlanish
+                    </label>
+                    <input type="time" name="schedules-${idx}-start_time" id="id_schedules-${idx}-start_time" class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-clock-fill mr-1"></i>
+                        Tugash
+                    </label>
+                    <input type="time" name="schedules-${idx}-end_time" id="id_schedules-${idx}-end_time" class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-door-closed mr-1"></i>
+                        Xona
+                    </label>
+                    <input type="text" name="schedules-${idx}-room" id="id_schedules-${idx}-room" maxlength="50" class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-people mr-1"></i>
+                        Guruh
+                    </label>
+                    <select name="schedules-${idx}-group" id="id_schedules-${idx}-group" class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                        <option value="">---------</option>
+                        ${allGroups.map(g => `<option value="${g.id}">${g.name} (${g.code})</option>`).join('')}
+                    </select>
+                </div>
+            </div>
+
+            <div class="mt-3 flex justify-between items-center">
+                <label class="flex items-center text-sm font-medium text-gray-700 cursor-pointer">
+                    <input type="checkbox" name="schedules-${idx}-is_active" id="id_schedules-${idx}-is_active" checked class="w-4 h-4">
+                    <span class="ml-2">
+                        <i class="bi bi-check-circle mr-1"></i>
+                        Faol
+                    </span>
+                </label>
+                <div>
+                    <button type="button" class="remove-schedule text-red-600 hover:text-red-700 font-medium text-sm">
+                        <i class="bi bi-trash-fill mr-1"></i>
+                        O'chirish
+                    </button>
+                </div>
+            </div>
+            
+            <input type="hidden" name="schedules-${idx}-id" id="id_schedules-${idx}-id">
+            <input type="hidden" name="schedules-${idx}-subject" id="id_schedules-${idx}-subject" value="{% if subject %}{{ subject.id }}{% endif %}">
+        </div>
+        `;
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}{% if action == 'create' %}Yangi bo'lim qo'shish{% else %}Bo'lim tahrirlash{% endif %} - Admin Panel{% endblock %}
+
+{% block page_title %}{% if action == 'create' %}Yangi bo'lim qo'shish{% else %}Bo'lim tahrirlash{% endif %}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <div class="mb-6">
+        <a href="{% url 'department_list' %}" class="inline-flex items-center text-blue-600 hover:text-blue-700 font-medium">
+            <i class="bi bi-arrow-left mr-2"></i>
+            Orqaga qaytish
+        </a>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-md p-8">
+        <div class="flex items-center mb-6">
+            <div class="w-12 h-12 bg-cyan-100 rounded-lg flex items-center justify-center mr-4">
+                <i class="bi bi-{% if action == 'create' %}plus-lg{% else %}pencil-square{% endif %} text-2xl text-cyan-600"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold text-gray-900">
+                    {% if action == 'create' %}Yangi bo'lim qo'shish{% else %}Bo'limni tahrirlash{% endif %}
+                </h2>
+                <p class="text-gray-600">
+                    {% if action == 'create' %}Yangi bo'lim yaratish{% else %}Bo'lim ma'lumotlarini yangilang{% endif %}
+                </p>
+            </div>
+        </div>
+
+        <form method="POST">
+            {% csrf_token %}
+            
+            <div class="space-y-6">
+                <div>
+                    <label for="name" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-diagram-3-fill mr-1"></i>
+                        Bo'lim nomi <span class="text-red-500">*</span>
+                    </label>
+                    <input 
+                        type="text" 
+                        id="name" 
+                        name="name" 
+                        value="{% if department %}{{ department.name }}{% endif %}"
+                        required
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="Masalan: Kadrlar bo'limi"
+                    >
+                </div>
+
+                <div>
+                    <label for="code" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="bi bi-hash mr-1"></i>
+                        Bo'lim kodi <span class="text-red-500">*</span>
+                    </label>
+                    <input 
+                        type="text" 
+                        id="code" 
+                        name="code" 
+                        value="{% if department %}{{ department.code }}{% endif %}"
+                        required
+                        maxlength="10"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="Masalan: KDR"
+                    >
+                    <p class="mt-1 text-sm text-gray-500">
+                        <i class="bi bi-info-circle mr-1"></i>
+                        Maksimal 10 ta belgi
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex justify-end space-x-4 mt-8 pt-6 border-t border-gray-200">
+                <a href="{% url 'department_list' %}" class="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium">
+                    <i class="bi bi-x-lg mr-2"></i>
+                    Bekor qilish
+                </a>
+                <button type="submit" class="px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all font-semibold shadow-md hover:shadow-lg">
+                    <i class="bi bi-{% if action == 'create' %}check-lg{% else %}save{% endif %} mr-2"></i>
+                    {% if action == 'create' %}Yaratish{% else %}Saqlash{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

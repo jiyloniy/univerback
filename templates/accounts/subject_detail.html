@@ -1,0 +1,298 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}{{ subject.name }} - Fan ma'lumotlari{% endblock %}
+
+{% block page_title %}Fan ma'lumotlari{% endblock %}
+
+{% block content %}
+<!-- Back Button -->
+<div class="mb-6">
+    <a href="{% url 'subject_list' %}" class="inline-flex items-center text-gray-600 hover:text-gray-900 font-medium transition-colors">
+        <i class="bi bi-arrow-left mr-2"></i>
+        Fanlar ro'yxatiga qaytish
+    </a>
+</div>
+
+<!-- Main Card -->
+<div class="bg-white rounded-xl shadow-lg overflow-hidden">
+    <!-- Header Section -->
+    <div class="bg-gradient-to-r from-indigo-600 to-purple-600 px-8 py-6">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center">
+                <div class="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center mr-4">
+                    <i class="bi bi-book text-4xl text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-3xl font-bold text-white mb-1">{{ subject.name }}</h1>
+                    <p class="text-indigo-100 flex items-center">
+                        <i class="bi bi-hash mr-1"></i>
+                        {{ subject.code }}
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2">
+                {% if subject.is_active %}
+                <span class="inline-flex items-center px-4 py-2 rounded-full text-sm font-semibold bg-emerald-500 text-white shadow-lg">
+                    <i class="bi bi-check-circle-fill mr-2"></i>
+                    Faol
+                </span>
+                {% else %}
+                <span class="inline-flex items-center px-4 py-2 rounded-full text-sm font-semibold bg-gray-500 text-white shadow-lg">
+                    <i class="bi bi-x-circle-fill mr-2"></i>
+                    Faol emas
+                </span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Content Section -->
+    <div class="p-8">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Left Column - Main Info -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Basic Info -->
+                <div class="bg-gray-50 rounded-xl p-6">
+                    <h2 class="text-xl font-bold text-gray-900 mb-4 flex items-center">
+                        <i class="bi bi-info-circle-fill text-blue-600 mr-2"></i>
+                        Asosiy ma'lumotlar
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-white rounded-lg p-4 border border-gray-200">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
+                                    <i class="bi bi-building text-blue-600 text-lg"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-gray-500 mb-1">Fakultet</p>
+                                    <p class="font-semibold text-gray-900">{{ subject.faculty.name }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-lg p-4 border border-gray-200">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center mr-3">
+                                    <i class="bi bi-star-fill text-green-600 text-lg"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-gray-500 mb-1">Kredit soni</p>
+                                    <p class="font-semibold text-gray-900">{{ subject.credits }} kredit</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Description -->
+                {% if subject.description %}
+                <div class="bg-gray-50 rounded-xl p-6">
+                    <h2 class="text-xl font-bold text-gray-900 mb-4 flex items-center">
+                        <i class="bi bi-file-text-fill text-purple-600 mr-2"></i>
+                        Tavsif
+                    </h2>
+                    <p class="text-gray-700 leading-relaxed">{{ subject.description }}</p>
+                </div>
+                {% endif %}
+
+                <!-- Schedule by Days -->
+                <div class="bg-gray-50 rounded-xl p-6">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6 flex items-center">
+                        <i class="bi bi-calendar-week-fill text-indigo-600 mr-2"></i>
+                        Dars jadvali
+                    </h2>
+                    
+                    {% if schedules_by_day %}
+                    <div class="space-y-4">
+                        {% for day, schedules in schedules_by_day.items %}
+                        <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                            <div class="bg-gradient-to-r from-indigo-500 to-purple-500 px-4 py-3">
+                                <h3 class="font-bold text-white flex items-center">
+                                    <i class="bi bi-calendar3 mr-2"></i>
+                                    {{ day }}
+                                </h3>
+                            </div>
+                            <div class="divide-y divide-gray-100">
+                                {% for schedule in schedules %}
+                                <div class="p-4 hover:bg-gray-50 transition-colors">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center space-x-4">
+                                            <div class="flex items-center">
+                                                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
+                                                    <i class="bi bi-clock-fill text-blue-600 text-lg"></i>
+                                                </div>
+                                                <div>
+                                                    <p class="font-semibold text-gray-900">
+                                                        {{ schedule.start_time|time:"H:i" }} - {{ schedule.end_time|time:"H:i" }}
+                                                    </p>
+                                                    <p class="text-sm text-gray-500">
+                                                        <i class="bi bi-hourglass-split mr-1"></i>
+                                                        {{ schedule.duration_hours|floatformat:1 }} soat
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="flex items-center space-x-4">
+                                            {% if schedule.room %}
+                                            <div class="flex items-center text-gray-600">
+                                                <i class="bi bi-door-closed-fill mr-2 text-orange-600"></i>
+                                                <span class="font-medium">{{ schedule.room }}</span>
+                                            </div>
+                                            {% endif %}
+                                            
+                                            {% if schedule.group %}
+                                            <div class="flex items-center">
+                                                <span class="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-semibold bg-indigo-100 text-indigo-800">
+                                                    <i class="bi bi-people-fill mr-1"></i>
+                                                    {{ schedule.group.name }}
+                                                </span>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-8">
+                        <i class="bi bi-calendar-x text-5xl text-gray-300 mb-3"></i>
+                        <p class="text-gray-500">Dars jadvali mavjud emas</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Right Column - Teacher Info -->
+            <div class="lg:col-span-1">
+                <div class="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-6 border border-blue-100 sticky top-6">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6 flex items-center">
+                        <i class="bi bi-person-circle text-blue-600 mr-2"></i>
+                        O'qituvchi
+                    </h2>
+                    
+                    {% if subject.teacher %}
+                    <div class="bg-white rounded-xl p-6 shadow-sm">
+                        <div class="text-center mb-4">
+                            {% if subject.teacher.img %}
+                            <img src="{{ subject.teacher.img.url }}" 
+                                 alt="{{ subject.teacher.get_full_name }}" 
+                                 class="w-32 h-32 rounded-full mx-auto border-4 border-blue-200 object-cover shadow-lg">
+                            {% else %}
+                            <div class="w-32 h-32 rounded-full mx-auto border-4 border-blue-200 bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center shadow-lg">
+                                <span class="text-4xl font-bold text-white">
+                                    {% if subject.teacher.first_name %}
+                                        {{ subject.teacher.first_name.0 }}{{ subject.teacher.last_name.0 }}
+                                    {% else %}
+                                        {{ subject.teacher.username.0|upper }}
+                                    {% endif %}
+                                </span>
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="text-center border-b border-gray-100 pb-4 mb-4">
+                            <h3 class="text-xl font-bold text-gray-900 mb-1">
+                                {{ subject.teacher.get_full_name|default:subject.teacher.username }}
+                            </h3>
+                            <p class="text-sm text-gray-500">@{{ subject.teacher.username }}</p>
+                        </div>
+                        
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between py-2">
+                                <span class="text-sm text-gray-600 flex items-center">
+                                    <i class="bi bi-shield-fill-check mr-2 text-blue-600"></i>
+                                    Rol
+                                </span>
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-{{ subject.teacher.role_display_color }}-100 text-{{ subject.teacher.role_display_color }}-800">
+                                    <i class="bi {{ subject.teacher.role_icon }} mr-1"></i>
+                                    {{ subject.teacher.get_role_display }}
+                                </span>
+                            </div>
+                            
+                            {% if subject.teacher.email %}
+                            <div class="flex items-start py-2">
+                                <i class="bi bi-envelope-fill mr-2 text-gray-400 mt-0.5"></i>
+                                <div class="flex-1">
+                                    <p class="text-xs text-gray-500 mb-0.5">Email</p>
+                                    <a href="mailto:{{ subject.teacher.email }}" class="text-sm text-blue-600 hover:text-blue-700 break-all">
+                                        {{ subject.teacher.email }}
+                                    </a>
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            {% if subject.teacher.phone %}
+                            <div class="flex items-center py-2">
+                                <i class="bi bi-telephone-fill mr-2 text-gray-400"></i>
+                                <div class="flex-1">
+                                    <p class="text-xs text-gray-500 mb-0.5">Telefon</p>
+                                    <a href="tel:{{ subject.teacher.phone }}" class="text-sm text-gray-900 font-medium">
+                                        {{ subject.teacher.phone }}
+                                    </a>
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            {% if subject.teacher.faculty %}
+                            <div class="flex items-center py-2">
+                                <i class="bi bi-building mr-2 text-gray-400"></i>
+                                <div class="flex-1">
+                                    <p class="text-xs text-gray-500 mb-0.5">Fakultet</p>
+                                    <p class="text-sm text-gray-900 font-medium">{{ subject.teacher.faculty.name }}</p>
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            {% if subject.teacher.department %}
+                            <div class="flex items-center py-2">
+                                <i class="bi bi-diagram-3-fill mr-2 text-gray-400"></i>
+                                <div class="flex-1">
+                                    <p class="text-xs text-gray-500 mb-0.5">Bo'lim</p>
+                                    <p class="text-sm text-gray-900 font-medium">{{ subject.teacher.department.name }}</p>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="bg-white rounded-xl p-8 shadow-sm text-center">
+                        <i class="bi bi-person-x text-5xl text-gray-300 mb-3"></i>
+                        <p class="text-gray-500 font-medium">O'qituvchi biriktirilmagan</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer Actions -->
+    <div class="bg-gray-50 px-8 py-6 border-t border-gray-200">
+        <div class="flex items-center justify-between">
+            <div class="text-sm text-gray-600">
+                <p class="mb-1">
+                    <i class="bi bi-calendar-plus mr-1"></i>
+                    <strong>Yaratildi:</strong> {{ subject.created_at|date:"d.m.Y H:i" }}
+                </p>
+                <p>
+                    <i class="bi bi-calendar-check mr-1"></i>
+                    <strong>Yangilandi:</strong> {{ subject.updated_at|date:"d.m.Y H:i" }}
+                </p>
+            </div>
+            <div class="flex space-x-3">
+                <a href="{% url 'subject_update' subject.id %}" class="inline-flex items-center px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-semibold shadow-md hover:shadow-lg">
+                    <i class="bi bi-pencil-square mr-2"></i>
+                    Tahrirlash
+                </a>
+                <a href="{% url 'subject_delete' subject.id %}" class="inline-flex items-center px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-semibold shadow-md hover:shadow-lg">
+                    <i class="bi bi-trash-fill mr-2"></i>
+                    O'chirish
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

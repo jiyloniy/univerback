@@ -1,0 +1,286 @@
+{% extends 'accounts/dean_base.html' %}
+
+{% block title %}Davomat -UniverFace{% endblock %}
+{% block page_title %}Davomat{% endblock %}
+{% block page_subtitle %}{{ faculty.name }} fakulteti davomati{% endblock %}
+
+{% block content %}
+<!-- Statistics Cards -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white rounded-lg shadow p-4 border-l-4 border-blue-500">
+        <p class="text-sm text-gray-600 mb-1">Jami</p>
+        <p class="text-2xl font-bold text-gray-800">{{ total_records }}</p>
+    </div>
+    <div class="bg-white rounded-lg shadow p-4 border-l-4 border-green-500">
+        <p class="text-sm text-gray-600 mb-1">Kelganlar</p>
+        <p class="text-2xl font-bold text-green-600">{{ present_count }}</p>
+    </div>
+    <div class="bg-white rounded-lg shadow p-4 border-l-4 border-yellow-500">
+        <p class="text-sm text-gray-600 mb-1">Kechikkanlar</p>
+        <p class="text-2xl font-bold text-yellow-600">{{ late_count }}</p>
+    </div>
+    <div class="bg-white rounded-lg shadow p-4 border-l-4 border-red-500">
+        <p class="text-sm text-gray-600 mb-1">Kelmaganlar</p>
+        <p class="text-2xl font-bold text-red-600">{{ absent_count }}</p>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+    <form method="get" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            <!-- Search -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Qidiruv</label>
+                <input type="text" name="search" value="{{ search_query }}" placeholder="Talaba ismi..."
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+            </div>
+
+            <!-- Status Filter -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                <select name="status" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                    <option value="">Barchasi</option>
+                    <option value="present" {% if status_filter == 'present' %}selected{% endif %}>Keldi</option>
+                    <option value="late" {% if status_filter == 'late' %}selected{% endif %}>Kechikdi</option>
+                    <option value="absent" {% if status_filter == 'absent' %}selected{% endif %}>Kelmadi</option>
+                </select>
+            </div>
+
+            <!-- Group Filter -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Guruh</label>
+                <select name="group" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                    <option value="">Barcha guruhlar</option>
+                    {% for group in groups %}
+                    <option value="{{ group.id }}" {% if group_filter == group.id|stringformat:"s" %}selected{% endif %}>
+                        {{ group.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Date From -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Sana (dan)</label>
+                <input type="date" name="date_from" value="{{ date_from }}"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+            </div>
+
+            <!-- Date To -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Sana (gacha)</label>
+                <input type="date" name="date_to" value="{{ date_to }}"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+            </div>
+        </div>
+
+        <div class="flex space-x-2">
+            <button type="submit" class="px-6 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-medium rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl">
+                <i class="bi bi-funnel mr-2"></i>
+                Filtr
+            </button>
+            <a href="{% url 'dean_attendance_list' %}" class="px-6 py-2 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200 transition-all duration-200">
+                <i class="bi bi-x-lg mr-2"></i>
+                Tozalash
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Attendance Table -->
+{% if page_obj %}
+<div class="bg-white rounded-xl shadow-lg overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full">
+            <thead class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white">
+                <tr>
+                    <th class="px-6 py-4 text-left text-sm font-semibold">#</th>
+                    <th class="px-6 py-4 text-left text-sm font-semibold">Talaba</th>
+                    <th class="px-6 py-4 text-left text-sm font-semibold">Guruh</th>
+                    <th class="px-6 py-4 text-left text-sm font-semibold">Sana</th>
+                    <th class="px-6 py-4 text-left text-sm font-semibold">Vaqt</th>
+                    <th class="px-6 py-4 text-center text-sm font-semibold">Status</th>
+                    <th class="px-6 py-4 text-center text-sm font-semibold">Usul</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+                {% for attendance in page_obj %}
+                <tr class="hover:bg-gradient-to-r hover:from-indigo-50 hover:to-purple-50 transition-colors duration-200">
+                    <td class="px-6 py-4">
+                        <span class="text-gray-600 font-medium">{{ forloop.counter }}</span>
+                    </td>
+                    <td class="px-6 py-4">
+                        <div class="flex items-center">
+                            {% if attendance.user.img %}
+                                <img src="{{ attendance.user.img.url }}" alt="{{ attendance.user.username }}" class="w-10 h-10 rounded-full object-cover border-2 border-indigo-200">
+                            {% else %}
+                                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm">
+                                    {{ attendance.user.first_name|slice:":1" }}{{ attendance.user.last_name|slice:":1" }}
+                                </div>
+                            {% endif %}
+                            <div class="ml-3">
+                                <p class="font-medium text-gray-800">{{ attendance.user.get_full_name|default:attendance.user.username }}</p>
+                                <p class="text-xs text-gray-500">@{{ attendance.user.username }}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span class="text-gray-400 text-sm">-</span>
+                    </td>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span class="text-gray-700 font-medium">{{ attendance.date|date:"d M, Y" }}</span>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span class="text-gray-600">{{ attendance.created_at|date:"H:i" }}</span>
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        {% if attendance.status == 'present' %}
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                <i class="bi bi-check-circle-fill mr-1"></i>
+                                Keldi
+                            </span>
+                        {% elif attendance.status == 'late' %}
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                <i class="bi bi-clock-fill mr-1"></i>
+                                Kechikdi
+                            </span>
+                        {% else %}
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                <i class="bi bi-x-circle-fill mr-1"></i>
+                                Kelmadi
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        {% if attendance.check_in_image %}
+                            <button onclick="showImage('{{ attendance.check_in_image.url }}')" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800 hover:bg-purple-200 cursor-pointer transition-colors">
+                                <i class="bi bi-camera-fill mr-1"></i>
+                                Face ID
+                            </button>
+                        {% else %}
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                                <i class="bi bi-hand-index-thumb-fill mr-1"></i>
+                                Manual
+                            </span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Pagination -->
+{% if page_obj.has_other_pages %}
+<div class="flex justify-center items-center space-x-2 mt-8">
+    {% if page_obj.has_previous %}
+        <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if group_filter %}&group={{ group_filter }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}" 
+           class="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+            <i class="bi bi-chevron-double-left"></i>
+        </a>
+        <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if group_filter %}&group={{ group_filter }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}" 
+           class="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+            <i class="bi bi-chevron-left"></i>
+        </a>
+    {% endif %}
+
+    <span class="px-6 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg font-medium">
+        {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+    </span>
+
+    {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if group_filter %}&group={{ group_filter }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}" 
+           class="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+            <i class="bi bi-chevron-right"></i>
+        </a>
+        <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if group_filter %}&group={{ group_filter }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}" 
+           class="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+            <i class="bi bi-chevron-double-right"></i>
+        </a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<!-- Empty State -->
+<div class="bg-white rounded-xl shadow-lg p-12 text-center">
+    <div class="w-24 h-24 bg-gradient-to-br from-indigo-100 to-purple-100 rounded-full flex items-center justify-center mx-auto mb-6">
+        <i class="bi bi-calendar-x text-5xl text-indigo-600"></i>
+    </div>
+    <h3 class="text-2xl font-bold text-gray-800 mb-2">Davomat topilmadi</h3>
+    <p class="text-gray-500 mb-6">
+        {% if search_query or status_filter or group_filter or date_from or date_to %}
+            Filtrlash natijasida davomat topilmadi
+        {% else %}
+            Hozircha davomat ma'lumotlari yo'q
+        {% endif %}
+    </p>
+    {% if search_query or status_filter or group_filter or date_from or date_to %}
+        <a href="{% url 'dean_attendance_list' %}" class="inline-flex items-center px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-medium rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl">
+            <i class="bi bi-x-lg mr-2"></i>
+            Filtrni tozalash
+        </a>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- Info Section -->
+<div class="mt-6 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-6">
+    <div class="flex items-start">
+        <div class="flex-shrink-0">
+            <i class="bi bi-info-circle-fill text-2xl text-blue-600"></i>
+        </div>
+        <div class="ml-4">
+            <h3 class="text-blue-800 font-semibold mb-2">Davomat haqida</h3>
+            <p class="text-sm text-blue-700 mb-2">
+                Bu sahifada sizning fakultetingizdagi barcha talabalarning davomat ma'lumotlari ko'rsatiladi.
+            </p>
+            <ul class="space-y-1 text-sm text-blue-700">
+                <li class="flex items-center">
+                    <i class="bi bi-check2 mr-2"></i>
+                    <span>Face recognition orqali avtomatik belgilangan davomatlar</span>
+                </li>
+                <li class="flex items-center">
+                    <i class="bi bi-check2 mr-2"></i>
+                    <span>Filtrlar yordamida kerakli ma'lumotlarni toping</span>
+                </li>
+                <li class="flex items-center">
+                    <i class="bi bi-check2 mr-2"></i>
+                    <span>Kunlik, haftalik va oylik statistika</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Image Modal -->
+<div id="imageModal" class="hidden fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-4" onclick="closeModal()">
+    <div class="relative max-w-4xl max-h-screen" onclick="event.stopPropagation()">
+        <button onclick="closeModal()" class="absolute -top-4 -right-4 w-10 h-10 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors shadow-lg flex items-center justify-center">
+            <i class="bi bi-x-lg text-xl"></i>
+        </button>
+        <img id="modalImage" src="" alt="Attendance Image" class="max-w-full max-h-screen rounded-lg shadow-2xl">
+    </div>
+</div>
+
+<script>
+function showImage(imageUrl) {
+    document.getElementById('modalImage').src = imageUrl;
+    document.getElementById('imageModal').classList.remove('hidden');
+}
+
+function closeModal() {
+    document.getElementById('imageModal').classList.add('hidden');
+}
+
+// ESC tugmasi bilan yopish
+document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+        closeModal();
+    }
+});
+</script>
+{% endblock %}

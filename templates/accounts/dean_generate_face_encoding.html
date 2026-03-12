@@ -1,0 +1,234 @@
+{% extends 'accounts/dean_base.html' %}
+
+{% block title %}Face Encoding Yaratish - {{ face_image.user.get_full_name }} - Dekan Panel{% endblock %}
+
+{% block page_title %}Face Encoding Yaratish{% endblock %}
+{% block page_subtitle %}{{ face_image.user.get_full_name|default:face_image.user.username }} uchun{% endblock %}
+
+{% block extra_head %}
+<script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<!-- Back Button -->
+<div class="mb-6">
+    <a href="{% url 'user_face_images' face_image.user.id %}" class="inline-flex items-center text-indigo-600 hover:text-indigo-700 font-medium">
+        <i class="bi bi-arrow-left mr-2"></i>
+        Yuz rasmlariga qaytish
+    </a>
+</div>
+
+<!-- Status Messages -->
+<div id="statusCard" class="mb-6 p-4 rounded-lg bg-blue-50 border border-blue-200">
+    <div class="flex items-center">
+        <div class="animate-spin rounded-full h-5 w-5 border-t-2 border-b-2 border-blue-600 mr-3"></div>
+        <div>
+            <p class="font-semibold text-blue-900">Tizim tayyorlanmoqda...</p>
+            <p class="text-sm text-blue-700" id="statusText">Face-API modellari yuklanmoqda</p>
+        </div>
+    </div>
+</div>
+
+<!-- Main Card -->
+<div class="bg-white rounded-xl shadow-lg p-8">
+    <h2 class="text-2xl font-bold text-gray-900 mb-6">
+        <i class="bi bi-cpu-fill text-indigo-600 mr-2"></i>
+        Face Recognition Encoding
+    </h2>
+
+    <!-- Image Display -->
+    <div class="mb-6">
+        <label class="block text-sm font-medium text-gray-700 mb-2">Yuz rasmi:</label>
+        <div class="relative bg-gray-50 rounded-lg p-4 flex justify-center">
+            <img id="faceImage" src="{{ face_image.image.url }}" alt="Face" 
+                 class="max-w-full max-h-96 rounded-lg shadow-md" crossorigin="anonymous">
+        </div>
+    </div>
+
+    <!-- Canvas for face detection (hidden) -->
+    <canvas id="canvas" style="display: none;"></canvas>
+
+    <!-- Actions -->
+    <div class="flex space-x-4">
+        <button id="generateBtn" disabled
+                class="flex-1 bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-6 py-3 rounded-lg font-semibold hover:from-indigo-700 hover:to-purple-700 transition-all disabled:from-gray-400 disabled:to-gray-400 disabled:cursor-not-allowed shadow-lg hover:shadow-xl">
+            <i class="bi bi-cpu mr-2"></i>
+            <span id="btnText">Loading...</span>
+        </button>
+        <a href="{% url 'user_face_images' face_image.user.id %}" 
+           class="px-6 py-3 rounded-lg font-semibold bg-gray-200 text-gray-700 hover:bg-gray-300 transition-colors">
+            <i class="bi bi-x-lg mr-2"></i>Bekor qilish
+        </a>
+    </div>
+
+    <!-- Success Message (hidden) -->
+    <div id="successMessage" class="mt-6 p-4 rounded-lg bg-green-50 border border-green-200 hidden">
+        <div class="flex items-center">
+            <i class="bi bi-check-circle-fill text-green-600 text-2xl mr-3"></i>
+            <div>
+                <p class="font-semibold text-green-900">Encoding muvaffaqiyatli yaratildi va tasdiqlandi!</p>
+                <p class="text-sm text-green-700">Endi bu yuz davomat tizimida avtomatik taniladi. Orqaga qaytilmoqda...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Message (hidden) -->
+    <div id="errorMessage" class="mt-6 p-4 rounded-lg bg-red-50 border border-red-200 hidden">
+        <div class="flex items-center">
+            <i class="bi bi-x-circle-fill text-red-600 text-2xl mr-3"></i>
+            <div>
+                <p class="font-semibold text-red-900">Xatolik yuz berdi!</p>
+                <p class="text-sm text-red-700" id="errorText"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Instructions Card -->
+<div class="bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-indigo-400 rounded-lg p-6 mt-8">
+    <div class="flex items-start">
+        <div class="flex-shrink-0">
+            <i class="bi bi-info-circle-fill text-3xl text-indigo-600"></i>
+        </div>
+        <div class="ml-4">
+            <h3 class="text-lg font-bold text-gray-900 mb-2">Face Encoding haqida</h3>
+            <ul class="text-sm text-gray-700 space-y-1">
+                <li><i class="bi bi-check-circle-fill text-green-600 mr-2"></i>Face-API yordamida yuzdan 128 o'lchovli vektor yaratiladi</li>
+                <li><i class="bi bi-check-circle-fill text-green-600 mr-2"></i>Bu vektor yuz xususiyatlarini raqamli ko'rinishda saqlaydi</li>
+                <li><i class="bi bi-check-circle-fill text-green-600 mr-2"></i>Davomat vaqtida kameradan olingan yuz shu vektor bilan solishtiriladi</li>
+                <li><i class="bi bi-check-circle-fill text-green-600 mr-2"></i>Encoding yaratilgandan so'ng avtomatik tasdiqlash yoshil belgisi paydo bo'ladi</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script>
+    let isModelLoaded = false;
+    const faceId = {{ face_image.id }};
+    
+    document.addEventListener('DOMContentLoaded', async () => {
+        await loadModels();
+        document.getElementById('generateBtn').disabled = false;
+        document.getElementById('btnText').textContent = 'Encoding yaratish va tasdiqlash';
+        updateStatus('Tayyor!', 'Encoding yaratish uchun tugmani bosing', 'success');
+    });
+
+    async function loadModels() {
+        try {
+            updateStatus('Yuklanmoqda...', 'Face detection modeli yuklanmoqda...', 'loading');
+            
+            const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+            
+            await faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL);
+            updateStatus('Yuklanmoqda...', 'Face landmark modeli yuklanmoqda...', 'loading');
+            
+            await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
+            updateStatus('Yuklanmoqda...', 'Face recognition modeli yuklanmoqda...', 'loading');
+            
+            await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
+            
+            isModelLoaded = true;
+            updateStatus('Tayyor!', 'Barcha modellar yuklandi', 'success');
+        } catch (error) {
+            console.error('Model loading error:', error);
+            updateStatus('Xatolik!', 'Modellarni yuklashda xatolik: ' + error.message, 'error');
+        }
+    }
+
+    function updateStatus(title, message, type = 'loading') {
+        const statusCard = document.getElementById('statusCard');
+        const statusText = document.getElementById('statusText');
+        
+        statusText.innerHTML = `<strong>${title}</strong><br>${message}`;
+        
+        if (type === 'success') {
+            statusCard.className = 'mb-6 p-4 rounded-lg bg-green-50 border border-green-200';
+            statusCard.querySelector('.animate-spin')?.classList.add('hidden');
+        } else if (type === 'error') {
+            statusCard.className = 'mb-6 p-4 rounded-lg bg-red-50 border border-red-200';
+            statusCard.querySelector('.animate-spin')?.classList.add('hidden');
+        } else {
+            statusCard.className = 'mb-6 p-4 rounded-lg bg-blue-50 border border-blue-200';
+        }
+    }
+
+    function showError(message) {
+        updateStatus('Xatolik!', message, 'error');
+        const errorMessage = document.getElementById('errorMessage');
+        const errorText = document.getElementById('errorText');
+        errorText.textContent = message;
+        errorMessage.classList.remove('hidden');
+        
+        const btn = document.getElementById('generateBtn');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-cpu mr-2"></i>Qayta urinish';
+    }
+
+    document.getElementById('generateBtn').addEventListener('click', async () => {
+        if (!isModelLoaded) {
+            showError('Modellar hali yuklanmagan!');
+            return;
+        }
+
+        const btn = document.getElementById('generateBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="bi bi-hourglass-split mr-2 animate-spin"></i>Ishlanmoqda...';
+
+        // Hide previous messages
+        document.getElementById('successMessage').classList.add('hidden');
+        document.getElementById('errorMessage').classList.add('hidden');
+
+        try {
+            updateStatus('Ishlanmoqda...', 'Rasmdan yuz aniqlanmoqda...', 'loading');
+            
+            const image = document.getElementById('faceImage');
+            
+            // Detect face with landmarks and descriptor
+            const detection = await faceapi
+                .detectSingleFace(image)
+                .withFaceLandmarks()
+                .withFaceDescriptor();
+
+            if (!detection) {
+                throw new Error('Rasmdan yuz topilmadi! Iltimos, boshqa rasm yuklang.');
+            }
+
+            updateStatus('Ishlanmoqda...', 'Face descriptor yaratildi, saqlanmoqda...', 'loading');
+
+            // Convert Float32Array to regular array
+            const descriptor = Array.from(detection.descriptor);
+
+            // Send to server
+            const response = await fetch('{% url "save_face_encoding" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify({
+                    face_id: faceId,
+                    encoding: descriptor
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                updateStatus('Muvaffaqiyatli!', data.message, 'success');
+                document.getElementById('successMessage').classList.remove('hidden');
+                
+                // Redirect after 3 seconds
+                setTimeout(() => {
+                    window.location.href = '{% url "user_face_images" face_image.user.id %}';
+                }, 3000);
+            } else {
+                throw new Error(data.error || 'Noma\'lum xatolik');
+            }
+
+        } catch (error) {
+            console.error('Generation error:', error);
+            showError(error.message);
+        }
+    });
+</script>
+{% endblock %}
